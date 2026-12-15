@@ -100,14 +100,94 @@ function footer(d: jsPDF, pageStr: string) {
   d.text(pageStr, PAGE.w - M, y + 5, { align: "right" });
 }
 
-// barra de progresso horizontal (0-100)
-function scoreBar(d: jsPDF, x: number, y: number, w: number, pct: number, color: RGB) {
-  const h = 3;
-  fc(d, C.track);
-  d.roundedRect(x, y, w, h, 1.5, 1.5, "F");
-  const fillW = Math.max((w * Math.max(0, Math.min(100, pct))) / 100, 2);
-  fc(d, color);
-  d.roundedRect(x, y, fillW, h, 1.5, 1.5, "F");
+// traça um polígono (coordenadas absolutas) via jsPDF.lines
+function polyPath(d: jsPDF, pts: [number, number][], style: string, close = true) {
+  const rel: [number, number][] = [];
+  for (let i = 1; i < pts.length; i++) {
+    rel.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
+  }
+  d.lines(rel, pts[0][0], pts[0][1], [1, 1], style, close);
+}
+
+// gráfico radar das 4 áreas (0-100), com rótulo nível/nota em cada ponta
+function areaRadar(
+  d: jsPDF,
+  cx: number,
+  cy: number,
+  R: number,
+  r: MaturityResult,
+) {
+  const n = MATURITY_AREAS.length; // 4
+  // ângulos: topo, direita, baixo, esquerda
+  const ang = (i: number) => (-90 + i * (360 / n)) * (Math.PI / 180);
+  const vertex = (i: number, radius: number): [number, number] => [
+    cx + Math.cos(ang(i)) * radius,
+    cy + Math.sin(ang(i)) * radius,
+  ];
+
+  // grade concêntrica
+  dc(d, C.line);
+  d.setLineWidth(0.25);
+  for (const ring of [0.34, 0.67, 1]) {
+    const pts = MATURITY_AREAS.map((_, i) => vertex(i, R * ring));
+    polyPath(d, pts, "S");
+  }
+  // raios
+  for (let i = 0; i < n; i++) {
+    const [vx, vy] = vertex(i, R);
+    d.line(cx, cy, vx, vy);
+  }
+
+  // polígono dos dados
+  const dpts = MATURITY_AREAS.map((area, i) => {
+    const v = Math.max(0, Math.min(100, r.areaScores[area])) / 100;
+    return vertex(i, R * Math.max(v, 0.04));
+  });
+
+  // preenchimento translúcido
+  d.saveGraphicsState();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  d.setGState(new (d as any).GState({ opacity: 0.18 }));
+  fc(d, C.mint);
+  polyPath(d, dpts, "F");
+  d.restoreGraphicsState();
+
+  // contorno + vértices
+  dc(d, C.mint);
+  d.setLineWidth(0.7);
+  polyPath(d, dpts, "S");
+  for (const [vx, vy] of dpts) {
+    fc(d, C.mint);
+    d.circle(vx, vy, 1.5, "F");
+    fc(d, C.navy);
+    d.circle(vx, vy, 0.7, "F");
+  }
+
+  // rótulos nas pontas
+  MATURITY_AREAS.forEach((area, i) => {
+    const level = r.areaLevels[area];
+    const score = r.areaScores[area];
+    const isStrength = r.topStrength === area;
+    const isDevelop = r.developArea === area && r.topStrength !== null;
+    const nameColor = isStrength ? C.mint : isDevelop ? C.gold : C.white;
+    const [vx, vy] = vertex(i, R);
+    let tx = vx;
+    let ty = vy;
+    let align: "left" | "center" | "right" = "center";
+    if (i === 0) { ty = vy - 11; align = "center"; }           // topo
+    else if (i === 1) { tx = vx + 5; ty = vy - 1.5; align = "left"; }  // direita
+    else if (i === 2) { ty = vy + 8; align = "center"; }       // baixo
+    else { tx = vx - 5; ty = vy - 1.5; align = "right"; }      // esquerda
+
+    d.setFont("helvetica", "bold");
+    d.setFontSize(8.6);
+    tc(d, nameColor);
+    d.text(areaLabel(area), tx, ty, { align });
+    d.setFont("helvetica", "normal");
+    d.setFontSize(7.4);
+    tc(d, C.muted);
+    d.text(`nível ${level} · ${score}/100`, tx, ty + 4.2, { align });
+  });
 }
 
 // escada de 5 etapas
@@ -189,7 +269,7 @@ function renderResultado(d: jsPDF, r: MaturityResult) {
   y += 10;
   y = para(
     d,
-    "A nota (0 a 100) mostra sua força em cada área; o nível (1 a 5) é o degrau que você já firmou. Guarde este resultado para comparar quando refizer o teste.",
+    "A nota (0 a 100) mostra sua força em cada área; o nível (1 a 5) é o degrau que você já firmou. O radar mostra o seu equilíbrio entre as quatro áreas — quanto mais cheio e simétrico, mais equilibrada a sua caminhada.",
     M,
     y,
     CW,
@@ -197,42 +277,29 @@ function renderResultado(d: jsPDF, r: MaturityResult) {
     C.muted,
     1.45,
   );
-  y += 8;
+  y += 6;
 
-  for (const area of MATURITY_AREAS) {
-    const score = r.areaScores[area];
-    const level = r.areaLevels[area];
-    const isStrength = r.topStrength === area;
-    const isDevelop = r.developArea === area && r.topStrength !== null;
-    const barColor = isDevelop ? C.gold : C.mint;
-
+  // radar das 4 áreas (nível/nota em cada ponta)
+  const radarR = 29;
+  const radarCy = y + 13 + radarR;
+  areaRadar(d, PAGE.w / 2, radarCy, radarR, r);
+  // legenda ponto forte / a desenvolver
+  y = radarCy + radarR + 15;
+  if (r.topStrength) {
+    fc(d, C.mint);
+    d.circle(M + 1.5, y - 1.3, 1.4, "F");
     d.setFont("helvetica", "bold");
-    d.setFontSize(11);
-    tc(d, C.white);
-    d.text(areaLabel(area), M, y);
-
-    if (isStrength) {
-      d.setFont("helvetica", "bold");
-      d.setFontSize(7.5);
-      tc(d, C.mint);
-      d.text("PONTO FORTE", M + 52, y, { charSpace: 0.5 });
-    } else if (isDevelop) {
-      d.setFont("helvetica", "bold");
-      d.setFontSize(7.5);
-      tc(d, C.gold);
-      d.text("A DESENVOLVER", M + 52, y, { charSpace: 0.5 });
-    }
-
-    d.setFont("helvetica", "normal");
-    d.setFontSize(9);
-    tc(d, C.muted);
-    d.text(`nível ${level} · ${score}/100`, PAGE.w - M, y, { align: "right" });
-
-    scoreBar(d, M, y + 3, CW, score, barColor);
-    y += 16;
+    d.setFontSize(8);
+    tc(d, C.mint);
+    d.text("PONTO FORTE", M + 6, y, { charSpace: 0.4 });
   }
-
-  y += 4;
+  fc(d, C.gold);
+  d.circle(M + 62, y - 1.3, 1.4, "F");
+  d.setFont("helvetica", "bold");
+  d.setFontSize(8);
+  tc(d, C.gold);
+  d.text("A DESENVOLVER", M + 66.5, y, { charSpace: 0.4 });
+  y += 10;
   fc(d, C.panelSoft);
   const auto = buildAutoParagraph(r.topStrength, r.developArea);
   const autoLines = d.splitTextToSize(auto, CW - 20) as string[];
