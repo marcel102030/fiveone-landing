@@ -1,6 +1,11 @@
 import type { Config } from 'tailwindcss'
 
 const config: Config = {
+  // Faz os utilitários hover: valerem só em aparelhos com mouse (@media (hover: hover)),
+  // evitando o "hover grudado" no touch quando a tela muda sob o dedo.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
