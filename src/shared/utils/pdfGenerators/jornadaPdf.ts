@@ -158,6 +158,25 @@ function renderCover(d: jsPDF, name: string, dateStr: string, r: MaturityResult)
 
   stageLadder(d, M + 12, by + 108 - 20, CW - 24, r.stage);
 
+  // índice "neste relatório"
+  eyebrow(d, "Neste relatório", M, 212);
+  const items = [
+    "Suas 4 áreas, com o nível e a nota de cada uma",
+    "Os 5 níveis de cada área — e onde você está hoje",
+    "Seu próximo passo para esta semana",
+    "Como acompanhar o seu crescimento ao longo do tempo",
+  ];
+  let iy = 222;
+  for (const it of items) {
+    fc(d, C.mint);
+    d.circle(M + 1.5, iy - 1.3, 1, "F");
+    d.setFont("helvetica", "normal");
+    d.setFontSize(9.5);
+    tc(d, C.text);
+    d.text(it, M + 7, iy);
+    iy += 9.5;
+  }
+
   footer(d, "1");
 }
 
@@ -221,6 +240,54 @@ function renderResultado(d: jsPDF, r: MaturityResult) {
   d.roundedRect(M, y, CW, boxH, 3, 3, "F");
   eyebrow(d, "Onde focar agora", M + 10, y + 11);
   para(d, auto, M + 10, y + 20, CW - 20, 10, C.text, 1.45);
+  y += boxH + 14;
+
+  // as 5 etapas da jornada (etapa atual destacada)
+  eyebrow(d, "As 5 etapas da jornada", M, y);
+  y += 6;
+  y = para(
+    d,
+    "A etapa de hoje está destacada. Cada etapa se abre conforme você firma os degraus nas quatro áreas.",
+    M,
+    y,
+    CW,
+    9,
+    C.muted,
+    1.4,
+  );
+  y += 7;
+  for (let s = 1; s <= 5; s++) {
+    const st = MATURITY_STAGES[s - 1];
+    const isCur = s === r.stage;
+    const reached = s <= r.stage;
+    const rowH = 12.5;
+    if (isCur) {
+      fc(d, C.panel);
+      d.roundedRect(M - 3, y - 5, CW + 6, rowH, 2.5, 2.5, "F");
+    }
+    const cx = M + 4;
+    const cy = y - 0.5;
+    fc(d, isCur ? C.mint : C.track);
+    d.circle(cx, cy, 4, "F");
+    if (reached && !isCur) {
+      dc(d, C.mint);
+      d.setLineWidth(0.3);
+      d.circle(cx, cy, 4, "S");
+    }
+    d.setFont("helvetica", "bold");
+    d.setFontSize(8.5);
+    tc(d, isCur ? C.navy : reached ? C.mint : C.label);
+    d.text(String(s), cx, cy + 1.4, { align: "center" });
+    d.setFont("helvetica", "bold");
+    d.setFontSize(9.8);
+    tc(d, isCur ? C.white : reached ? C.text : C.muted);
+    d.text(st.name, M + 12, y);
+    d.setFont("helvetica", "normal");
+    d.setFontSize(8.5);
+    tc(d, isCur ? C.mint : C.label);
+    d.text(st.tagline, PAGE.w - M, y, { align: "right" });
+    y += rowH;
+  }
 
   footer(d, "2");
 }
@@ -230,11 +297,22 @@ function renderArea(d: jsPDF, area: MaturityArea, r: MaturityResult, pageNum: nu
   const level = r.areaLevels[area];
   const score = r.areaScores[area];
   const content = JORNADA_AREA_CONTENT[area];
+  const isStrength = r.topStrength === area;
+  const isDevelop = r.developArea === area && r.topStrength !== null;
 
   let y = 34;
   eyebrow(d, "Área", M, y);
   y += 10;
   heading(d, areaLabel(area), M, y, 24);
+  if (isStrength || isDevelop) {
+    d.setFont("helvetica", "bold");
+    d.setFontSize(7.5);
+    tc(d, isStrength ? C.mint : C.gold);
+    d.text(isStrength ? "PONTO FORTE" : "A DESENVOLVER", PAGE.w - M, y - 2, {
+      align: "right",
+      charSpace: 0.5,
+    });
+  }
   y += 8;
   d.setFont("helvetica", "normal");
   d.setFontSize(10);
@@ -290,11 +368,58 @@ function renderArea(d: jsPDF, area: MaturityArea, r: MaturityResult, pageNum: nu
     tc(d, passed ? C.muted : C.label);
     d.text(passed ? "firmado" : "a firmar", bx + colW / 2, y + 15, { align: "center" });
   });
+  y += 22 + 16;
+
+  // régua dos 5 níveis desta área
+  eyebrow(d, "O caminho nesta área", M, y);
+  y += 6;
+  y = para(
+    d,
+    "Os cinco níveis desta área, do início ao mais maduro. O seu nível de hoje está destacado.",
+    M,
+    y,
+    CW,
+    9,
+    C.muted,
+    1.4,
+  );
+  y += 7;
+  for (let lv = 1; lv <= 5; lv++) {
+    const blurb = content.levels[lv - 1];
+    const isCur = lv === level;
+    const reached = lv <= level;
+    d.setFont("helvetica", isCur ? "bold" : "normal");
+    d.setFontSize(9.4);
+    const lines = d.splitTextToSize(blurb, CW - 24) as string[];
+    const rowH = Math.max(13, 7 + lines.length * 4.7);
+    if (isCur) {
+      fc(d, C.panel);
+      d.roundedRect(M - 3, y - 5.5, CW + 6, rowH, 2.5, 2.5, "F");
+    }
+    const cx = M + 4;
+    const cy = y - 0.6;
+    fc(d, isCur ? C.mint : C.track);
+    d.circle(cx, cy, 4, "F");
+    if (reached && !isCur) {
+      dc(d, C.mint);
+      d.setLineWidth(0.3);
+      d.circle(cx, cy, 4, "S");
+    }
+    d.setFont("helvetica", "bold");
+    d.setFontSize(8.5);
+    tc(d, isCur ? C.navy : reached ? C.mint : C.label);
+    d.text(String(lv), cx, cy + 1.4, { align: "center" });
+    d.setFont("helvetica", isCur ? "bold" : "normal");
+    d.setFontSize(9.4);
+    tc(d, isCur ? C.white : reached ? C.text : C.muted);
+    lines.forEach((ln, i) => d.text(ln, M + 12, y + i * 4.7));
+    y += rowH + 2.5;
+  }
 
   footer(d, String(pageNum));
 }
 
-function renderComecar(d: jsPDF, r: MaturityResult, pageNum: number) {
+function renderComecar(d: jsPDF, name: string, r: MaturityResult, pageNum: number) {
   addPage(d);
   const stage = stageByNumber(r.stage);
   const reinforcement = MATURITY_AREA_META[r.developArea].reinforcementCourse;
@@ -324,26 +449,25 @@ function renderComecar(d: jsPDF, r: MaturityResult, pageNum: number) {
   d.setFontSize(14);
   tc(d, C.white);
   d.text(reinforcement, M + 10, y + 21);
+  y += 26 + 20;
 
-  footer(d, String(pageNum));
-}
-
-function renderFechamento(d: jsPDF, name: string, pageNum: number) {
-  addPage(d);
-  let y = 40;
+  // para guardar — refaça em 3 meses
+  dc(d, C.line);
+  d.setLineWidth(0.2);
+  d.line(M, y - 8, PAGE.w - M, y - 8);
   eyebrow(d, "Para guardar", M, y);
-  y += 12;
-  heading(d, "Refaça em 3 meses", M, y, 22);
-  y += 14;
+  y += 10;
+  heading(d, "Refaça em 3 meses", M, y, 18);
+  y += 9;
   para(
     d,
-    `${name}, a caminhada cristã não é uma corrida, é um crescimento. Volte a este teste daqui a 3 a 6 meses: comparando as notas de cada área, você vai ver de forma concreta o quanto cresceu — mesmo quando a etapa ainda não mudou.`,
+    `${name}, a caminhada cristã não é uma corrida, é um crescimento. Volte a este teste daqui a 3 a 6 meses: comparando as notas de cada área, você vê de forma concreta o quanto cresceu — mesmo quando a etapa ainda não mudou.`,
     M,
     y,
     CW,
-    11,
+    10.5,
     C.text,
-    1.55,
+    1.5,
   );
 
   footer(d, String(pageNum));
@@ -386,9 +510,7 @@ export async function generateJornadaPdf(
     renderArea(doc, area, result, page);
     page += 1;
   }
-  renderComecar(doc, result, page);
-  page += 1;
-  renderFechamento(doc, nome, page);
+  renderComecar(doc, nome, result, page);
 
   const filename = `Jornada_Crista_${nome
     .normalize("NFD")
