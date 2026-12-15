@@ -7,6 +7,7 @@ type NavItem = { to: string; label: string };
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/descubra-seu-dom", label: "Descubra seu Dom" },
+  { to: "/jornada-crista",   label: "Jornada Cristã" },
   { to: "/para-ler",         label: "Para Ler" },
   { to: "/cursos",           label: "Cursos" },
   { to: "/treinamentos",     label: "Treinamentos" },

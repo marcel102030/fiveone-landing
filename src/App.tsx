@@ -30,6 +30,7 @@ import { focusStore } from "./shared/state/focusMode";
 // ── Lazy chunks: cada rota vira um chunk separado ─────────────────────────────
 const BlogList = lazy(() => import("./features/institucional/pages/BlogList"));
 const Quiz = lazy(() => import("./features/institucional/pages/Quiz"));
+const JornadaCrista = lazy(() => import("./features/institucional/pages/JornadaCrista"));
 const About = lazy(() => import("./features/institucional/pages/About"));
 const Contact = lazy(() => import("./features/institucional/pages/Contact"));
 const Cursos = lazy(() => import("./features/institucional/pages/Cursos"));
@@ -313,6 +314,7 @@ function AppContent() {
               element={isRedeDomain ? <RedeSitePage slug="quem-somos" /> : <About />}
             />
             <Route path="/descubra-seu-dom" element={<Quiz />} />
+            <Route path="/jornada-crista" element={<JornadaCrista />} />
             <Route path="/politica-de-privacidade" element={<PoliticaPrivacidade />} />
             <Route path="/teste-dons" element={<RedirectWithQuery to="/descubra-seu-dom" />} />
             <Route path="/quiz" element={<RedirectWithQuery to="/descubra-seu-dom" />} />
