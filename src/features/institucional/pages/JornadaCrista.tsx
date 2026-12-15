@@ -373,94 +373,143 @@ function QuestionScreen({
   onNext?: () => void;
 }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5 py-6">
+    <div className="relative mx-auto flex min-h-screen max-w-2xl flex-col px-5 py-6">
+      {/* brilho de fundo */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-1/3 h-[380px] w-[380px] -translate-x-1/2 rounded-full opacity-50 blur-3xl"
+        style={{ background: "radial-gradient(circle, rgba(100,255,218,0.10), transparent 70%)" }}
+      />
+
       {/* barra de foco */}
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold tracking-wide text-mint">Jornada Cristã</span>
-        <span className="text-xs text-slate">
+      <div className="relative z-10 flex items-center justify-between">
+        <span className="flex items-center gap-2 text-sm font-bold tracking-wide text-mint">
+          <span className="h-2 w-2 rounded-full bg-mint shadow-[0_0_8px_rgba(100,255,218,0.7)]" />
+          Jornada Cristã
+        </span>
+        <span className="text-xs font-medium text-slate">
           Pergunta {index + 1} de {total} · {progressPct}%
         </span>
       </div>
 
       {/* barra de progresso */}
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-navy-light">
+      <div className="relative z-10 mt-3 h-2 w-full overflow-hidden rounded-full bg-navy-light/80">
         <div
-          className="h-full rounded-full bg-mint transition-all duration-300"
+          className="h-full rounded-full bg-gradient-to-r from-mint to-emerald-300 shadow-[0_0_12px_rgba(100,255,218,0.5)] transition-all duration-500"
           style={{ width: `${Math.max(progressPct, 2)}%` }}
         />
       </div>
 
-      <div key={index} className="flex flex-1 animate-fade-in-up flex-col justify-center py-10">
-        {item.kind === "profile" ? (
-          <>
-            <h2 className="text-balance text-2xl font-bold leading-snug text-slate-white">
-              {item.profile.question}
-            </h2>
-            <div className="mt-7 flex flex-col gap-3">
-              {item.profile.options.map((opt) => {
-                const active = profileValue === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => onSelectProfile(item.profile.id, opt.value)}
-                    className={`rounded-xl border px-5 py-4 text-left text-base transition ${
-                      active
-                        ? "border-mint bg-mint-dim text-slate-white"
-                        : "border-slate/20 bg-navy-light text-slate-light hover:border-mint/50"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-mint">
-              O quanto isso descreve você?
-            </p>
-            <h2 className="text-balance text-2xl font-bold leading-snug text-slate-white">
-              {item.statement.text}
-            </h2>
-
-            <div className="mt-8 grid grid-cols-5 gap-2 sm:gap-3">
-              {MATURITY_SCALE.map((opt) => {
-                const active = statementValue === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => onSelectValue(item.statement.id, opt.value)}
-                    className={`flex flex-col items-center gap-2 rounded-xl border px-1 py-3 transition ${
-                      active
-                        ? "border-mint bg-mint-dim"
-                        : "border-slate/20 bg-navy-light hover:border-mint/50"
-                    }`}
-                  >
-                    <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold ${
-                        active ? "bg-mint text-navy" : "bg-navy text-slate-light"
+      {/* painel da pergunta */}
+      <div className="relative z-10 flex flex-1 items-center py-8">
+        <div
+          key={index}
+          className="w-full animate-fade-in-up rounded-3xl border border-slate/10 bg-navy-light/50 p-6 shadow-[0_10px_50px_rgba(0,0,0,0.35)] sm:p-9"
+        >
+          {item.kind === "profile" ? (
+            <>
+              <p className="mb-3 text-center text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-mint">
+                Sobre você
+              </p>
+              <h2 className="text-balance text-center text-2xl font-bold leading-snug text-slate-white sm:text-[1.7rem]">
+                {item.profile.question}
+              </h2>
+              <div className="mt-7 flex flex-col gap-3">
+                {item.profile.options.map((opt) => {
+                  const active = profileValue === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => onSelectProfile(item.profile.id, opt.value)}
+                      className={`group flex items-center gap-4 rounded-2xl border px-4 py-4 text-left transition-all duration-200 ${
+                        active
+                          ? "border-mint bg-mint/[0.12]"
+                          : "border-slate/15 bg-navy/50 hover:border-mint/50 hover:bg-navy-light"
                       }`}
                     >
-                      {opt.value}
-                    </span>
-                    <span className="min-h-[2.5rem] text-center text-[0.68rem] leading-tight text-slate">
-                      {opt.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-3 flex justify-between text-xs text-slate/70">
-              <span>Não me descreve</span>
-              <span>Me descreve totalmente</span>
-            </div>
-          </>
-        )}
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition ${
+                          active
+                            ? "border-mint bg-mint text-navy"
+                            : "border-slate/30 text-slate group-hover:border-mint/60 group-hover:text-mint"
+                        }`}
+                      >
+                        {opt.value.toUpperCase()}
+                      </span>
+                      <span
+                        className={`flex-1 text-base ${active ? "text-slate-white" : "text-slate-light"}`}
+                      >
+                        {opt.label}
+                      </span>
+                      <span
+                        className={`shrink-0 text-lg transition-all ${
+                          active ? "text-mint" : "text-transparent group-hover:text-slate/50"
+                        }`}
+                        aria-hidden
+                      >
+                        →
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mb-3 text-center text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-mint">
+                O quanto isso descreve você?
+              </p>
+              <h2 className="text-balance text-center text-2xl font-bold leading-snug text-slate-white sm:text-[1.7rem]">
+                {item.statement.text}
+              </h2>
+
+              {/* escala 1-5 como medidor */}
+              <div className="relative mt-9">
+                <div
+                  aria-hidden
+                  className="absolute left-[10%] right-[10%] top-[26px] h-0.5 rounded-full bg-gradient-to-r from-slate/15 via-mint/15 to-mint/40"
+                />
+                <div className="relative grid grid-cols-5 gap-2 sm:gap-3">
+                  {MATURITY_SCALE.map((opt) => {
+                    const active = statementValue === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => onSelectValue(item.statement.id, opt.value)}
+                        className={`group flex flex-col items-center gap-2.5 rounded-2xl border px-1 py-4 transition-all duration-200 ${
+                          active
+                            ? "-translate-y-0.5 border-mint bg-mint/[0.12] shadow-[0_0_22px_rgba(100,255,218,0.22)]"
+                            : "border-slate/15 bg-navy/60 hover:-translate-y-0.5 hover:border-mint/50"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold transition ${
+                            active
+                              ? "bg-mint text-navy shadow-[0_0_16px_rgba(100,255,218,0.45)]"
+                              : "bg-navy-light text-slate-light group-hover:text-white"
+                          }`}
+                        >
+                          {opt.value}
+                        </span>
+                        <span
+                          className={`min-h-[2.4rem] text-center text-[0.66rem] leading-tight ${
+                            active ? "text-slate-white" : "text-slate"
+                          }`}
+                        >
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* navegação */}
-      <div className="flex items-center justify-between pb-4">
+      <div className="relative z-10 flex items-center justify-between pb-4">
         <button
           onClick={onBack}
           disabled={!canGoBack}
