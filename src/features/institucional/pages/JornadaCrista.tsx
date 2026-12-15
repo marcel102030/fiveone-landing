@@ -240,45 +240,104 @@ export default function JornadaCrista() {
 
 function Intro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="mx-auto max-w-2xl px-5 py-16 sm:py-24">
-      <p className="mb-3 inline-block rounded-full border border-mint/30 bg-mint-dim px-3 py-1 text-xs font-semibold uppercase tracking-widest text-mint">
-        Jornada Cristã
-      </p>
-      <h1 className="text-balance text-3xl font-bold leading-tight text-slate-white sm:text-4xl">
-        Teste de Maturidade
-      </h1>
-      <p className="mt-4 text-lg text-slate">
-        Em cerca de 10 minutos você descobre em que etapa da caminhada cristã está hoje — e qual é
-        o próximo passo. É gratuito, e o ideal é refazer a cada 3 a 6 meses para ver o seu
-        crescimento.
-      </p>
+    <>
+      {/* Hero */}
+      <section className="relative flex min-h-[calc(100vh-76px)] flex-col items-center justify-center overflow-hidden px-5 pb-12 pt-28 text-center">
+        {/* brilho de fundo sutil */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[420px] -translate-x-1/2 rounded-full opacity-60 blur-3xl"
+          style={{ background: "radial-gradient(circle, rgba(100,255,218,0.12), transparent 70%)" }}
+        />
 
-      <div className="mt-8 flex flex-wrap gap-3 text-sm">
-        {["50 perguntas", "~10 minutos", "Resultado com PDF"].map((chip) => (
-          <span
-            key={chip}
-            className="rounded-full border border-slate/20 bg-navy-light px-4 py-2 text-slate-light"
-          >
-            {chip}
+        <div className="relative z-10 flex flex-col items-center">
+          <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-mint/30 bg-mint/[0.08] px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.25em] text-mint">
+            Jornada Cristã
           </span>
+
+          <h1 className="text-balance text-4xl font-bold leading-[1.05] text-slate-white sm:text-6xl">
+            Teste de{" "}
+            <span className="bg-gradient-to-r from-mint to-emerald-300 bg-clip-text text-transparent">
+              Maturidade
+            </span>
+          </h1>
+
+          <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-slate sm:text-lg">
+            Em cerca de 10 minutos você descobre em que etapa da caminhada cristã está hoje — e qual
+            é o próximo passo. É gratuito, e o ideal é refazer a cada 3 a 6 meses para ver o seu
+            crescimento.
+          </p>
+
+          <StageJourney />
+
+          <div className="mt-9 flex flex-wrap justify-center gap-2.5 text-sm">
+            {["50 perguntas", "~10 minutos", "Resultado com PDF"].map((chip) => (
+              <span
+                key={chip}
+                className="rounded-full border border-mint/20 bg-mint/[0.06] px-4 py-2 text-slate-light"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+
+          <button
+            onClick={onStart}
+            className="mt-9 w-full max-w-sm rounded-2xl bg-mint px-8 py-4 text-base font-bold text-navy shadow-[0_0_28px_rgba(100,255,218,0.3)] transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_0_44px_rgba(100,255,218,0.55)] active:scale-[0.98]"
+          >
+            Começar o teste
+          </button>
+
+          <p className="mt-4 text-xs text-slate/70">
+            Sem respostas certas ou erradas — responda com sinceridade.
+          </p>
+        </div>
+      </section>
+
+      {/* Como funciona */}
+      <section className="mx-auto max-w-xl px-5 pb-24">
+        <div className="rounded-2xl border border-slate/15 bg-navy-light/60 p-6 sm:p-7">
+          <h2 className="text-center text-sm font-semibold uppercase tracking-wide text-mint">
+            Como funciona
+          </h2>
+          <ul className="mt-5 flex flex-col gap-4">
+            {[
+              ["①", "Você responde o quanto cada frase combina com você, de 1 a 5."],
+              ["②", "Não existe resposta certa ou errada — responda com sinceridade."],
+              ["③", "No fim, você vê sua etapa, seus pontos fortes e por onde começar."],
+            ].map(([n, text]) => (
+              <li key={n} className="flex items-start gap-3">
+                <span className="mt-0.5 text-lg leading-none text-mint">{n}</span>
+                <span className="text-sm leading-relaxed text-slate-light">{text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// Trilha visual das 5 etapas da Jornada
+function StageJourney() {
+  return (
+    <div className="mt-11 w-full max-w-lg">
+      <div className="relative flex items-start justify-between">
+        <div
+          aria-hidden
+          className="absolute left-3 right-3 top-[13px] h-px bg-gradient-to-r from-mint/10 via-mint/40 to-mint/10"
+        />
+        {MATURITY_STAGES.map((s) => (
+          <div key={s.num} className="relative z-10 flex flex-1 flex-col items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-mint/40 bg-navy text-[0.72rem] font-bold text-mint shadow-[0_0_12px_rgba(100,255,218,0.15)]">
+              {s.num}
+            </span>
+            <span className="px-0.5 text-center text-[0.6rem] font-medium leading-tight text-slate-light sm:text-[0.7rem]">
+              {s.name}
+            </span>
+          </div>
         ))}
       </div>
-
-      <div className="mt-8 rounded-2xl border border-slate/15 bg-navy-light p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-mint">Como funciona</h2>
-        <ul className="mt-3 space-y-2 text-sm text-slate">
-          <li>• Você responde o quanto cada frase combina com você, de 1 a 5.</li>
-          <li>• Não existe resposta certa ou errada — responda com sinceridade.</li>
-          <li>• No fim, você vê sua etapa, seus pontos fortes e por onde começar.</li>
-        </ul>
-      </div>
-
-      <button
-        onClick={onStart}
-        className="mt-8 w-full rounded-xl bg-mint px-6 py-4 text-base font-bold text-navy shadow-mint transition hover:shadow-mint-strong"
-      >
-        Começar o teste
-      </button>
     </div>
   );
 }

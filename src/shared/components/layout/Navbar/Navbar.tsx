@@ -73,15 +73,15 @@ const Navbar = () => {
             />
           </Link>
 
-          {/* Nav items — centralizados absolutamente */}
-          <div className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+          {/* Nav items — bloco central que ocupa o espaço entre logo e CTA */}
+          <div className="hidden lg:flex flex-1 items-center justify-center gap-0.5 px-4">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.to);
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`relative px-4 py-2 rounded-lg text-sm font-medium tracking-wide transition-all duration-200 ${
+                  className={`relative whitespace-nowrap px-3 py-2 rounded-lg text-[0.8rem] font-medium tracking-wide transition-all duration-200 ${
                     active
                       ? "text-mint bg-mint/[0.12] shadow-[inset_0_0_0_1px_rgba(100,255,218,0.15)]"
                       : "text-slate-light/70 hover:text-white hover:bg-white/[0.06]"
@@ -100,7 +100,7 @@ const Navbar = () => {
           </div>
 
           {/* CTA — fixo à direita */}
-          <div className="hidden lg:flex items-center gap-3 ml-auto">
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
             {/* Divider sutil */}
             <span className="h-5 w-px bg-white/10" aria-hidden />
             <a
