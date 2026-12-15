@@ -467,16 +467,16 @@ function QuestionScreen({
               <div className="relative mt-9">
                 <div
                   aria-hidden
-                  className="absolute left-[10%] right-[10%] top-[26px] h-0.5 rounded-full bg-gradient-to-r from-slate/15 via-mint/15 to-mint/40"
+                  className="absolute left-[10%] right-[10%] top-[32px] h-0.5 rounded-full bg-gradient-to-r from-slate/15 via-mint/15 to-mint/40 sm:top-[26px]"
                 />
-                <div className="relative grid grid-cols-5 gap-2 sm:gap-3">
+                <div className="relative grid grid-cols-5 gap-1.5 sm:gap-3">
                   {MATURITY_SCALE.map((opt) => {
                     const active = statementValue === opt.value;
                     return (
                       <button
                         key={opt.value}
                         onClick={() => onSelectValue(item.statement.id, opt.value)}
-                        className={`group flex flex-col items-center gap-2.5 rounded-2xl border px-1 py-4 transition-all duration-200 ${
+                        className={`group flex flex-col items-center gap-2.5 rounded-2xl border px-1 py-3.5 transition-all duration-200 sm:py-4 ${
                           active
                             ? "-translate-y-0.5 border-mint bg-mint/[0.12] shadow-[0_0_22px_rgba(100,255,218,0.22)]"
                             : "border-slate/15 bg-navy/60 hover:-translate-y-0.5 hover:border-mint/50"
@@ -491,8 +491,9 @@ function QuestionScreen({
                         >
                           {opt.value}
                         </span>
+                        {/* rótulo completo só no desktop (no mobile fica apertado) */}
                         <span
-                          className={`min-h-[2.4rem] text-center text-[0.66rem] leading-tight ${
+                          className={`hidden min-h-[2.4rem] text-center text-[0.66rem] leading-tight sm:block ${
                             active ? "text-slate-white" : "text-slate"
                           }`}
                         >
@@ -501,6 +502,11 @@ function QuestionScreen({
                       </button>
                     );
                   })}
+                </div>
+                {/* legenda das pontas — só no mobile */}
+                <div className="mt-3 flex justify-between px-1 text-[0.7rem] text-slate/70 sm:hidden">
+                  <span>Não me descreve</span>
+                  <span>Descreve totalmente</span>
                 </div>
               </div>
             </>
@@ -704,7 +710,7 @@ function ResultScreen({ result, name }: { result: MaturityResult; name: string }
       {/* CTAs */}
       <div className="mt-8 flex flex-col gap-3">
         <button
-          className="w-full rounded-xl bg-mint px-6 py-4 text-base font-bold text-navy shadow-mint transition hover:shadow-mint-strong"
+          className="w-full text-balance rounded-xl bg-mint px-4 py-4 text-[0.95rem] font-bold leading-snug text-navy shadow-mint transition hover:shadow-mint-strong sm:px-6 sm:text-base"
           title="Em breve"
         >
           Começar o curso {stage.course}
@@ -712,7 +718,7 @@ function ResultScreen({ result, name }: { result: MaturityResult; name: string }
         <button
           onClick={downloadPdf}
           disabled={pdfBusy}
-          className="w-full rounded-xl border border-mint/40 bg-transparent px-6 py-4 text-base font-semibold text-mint transition hover:bg-mint-dim disabled:opacity-50"
+          className="w-full text-balance rounded-xl border border-mint/40 bg-transparent px-4 py-4 text-[0.95rem] font-semibold leading-snug text-mint transition hover:bg-mint-dim disabled:opacity-50 sm:px-6 sm:text-base"
         >
           {pdfBusy ? "Gerando PDF…" : "Baixar meu resultado em PDF"}
         </button>
