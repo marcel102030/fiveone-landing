@@ -710,10 +710,13 @@ function ResultScreen({ result, name }: { result: MaturityResult; name: string }
       {/* CTAs */}
       <div className="mt-8 flex flex-col gap-3">
         <button
-          className="w-full text-balance rounded-xl bg-mint px-4 py-4 text-[0.95rem] font-bold leading-snug text-navy shadow-mint transition hover:shadow-mint-strong sm:px-6 sm:text-base"
+          type="button"
+          disabled
+          aria-disabled="true"
           title="Em breve"
+          className="w-full cursor-not-allowed text-balance rounded-xl bg-mint px-4 py-4 text-[0.95rem] font-bold leading-snug text-navy opacity-60 shadow-none transition sm:px-6 sm:text-base"
         >
-          Começar o curso {stage.course}
+          Começar o curso {stage.course} · em breve
         </button>
         <button
           onClick={downloadPdf}
