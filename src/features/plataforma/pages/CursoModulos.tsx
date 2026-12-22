@@ -193,6 +193,11 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const courseName = ministry?.name || courseId;
   const tagline = ministry?.tagline || '';
   const started = courseStats.done > 0;
+  const courseCover = (() => {
+    const b = ministry?.banner;
+    const dataUrlSafe = b?.dataUrl && b.dataUrl.length < 200_000 ? b.dataUrl : null;
+    return b?.url || dataUrlSafe || null;
+  })();
 
   // ── Trava de pré-venda: conteúdo só abre na data de lançamento ──────────────
   // Admins passam direto (para revisar antes de abrir ao público).
@@ -235,6 +240,15 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
           {/* ── Hero do curso ── */}
           <div className="relative rounded-3xl border border-mint/15 bg-gradient-to-br from-navy-light/80 via-navy-light/40 to-transparent p-6 sm:p-8 mb-7 overflow-hidden">
             <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 bg-mint/10 blur-[80px] rounded-full" />
+            {/* Accent da capa do curso (ou gradiente) à direita, esmaecido para dentro do painel */}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 sm:block">
+              {courseCover ? (
+                <img src={courseCover} alt="" className="h-full w-full object-cover object-center opacity-[0.25]" />
+              ) : (
+                <div className="h-full w-full opacity-40" style={{ background: ministry?.gradient }} />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-r from-navy-light via-navy-light/60 to-transparent" />
+            </div>
             <div className="relative">
               <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-[11px] font-semibold uppercase tracking-wider mb-3">
                 Curso
