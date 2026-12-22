@@ -281,7 +281,7 @@ const MeuProgresso = () => {
             <h2 className="text-base sm:text-lg font-semibold text-slate-white mb-3">
               Progresso por curso
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className={`grid gap-3 sm:gap-4 ${stats.ministries.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
               {stats.ministries.map((m) => {
                 const completionPercent = m.total_lessons > 0
                   ? Math.round((m.completed_lessons / m.total_lessons) * 100)
