@@ -10,8 +10,9 @@ import { listCompletedLessonIds, reconcileCompletedLessons } from '../../../shar
 import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import { getCourseLaunchDate, hasEarlyAccess } from '../config/courseLaunch';
 import CourseLockScreen from '../components/CourseLockScreen';
+import { computeLessonGates, LessonGate } from '../services/lessonGating';
 
-type LessonView = LessonRef & { completed: boolean };
+type LessonView = LessonRef & { completed: boolean; gate: LessonGate };
 
 type ModuleView = {
   id: string;
@@ -23,6 +24,7 @@ type ModuleView = {
   completed: number;
   percent: number;
   soon: boolean;
+  hasComingSoon: boolean;
 };
 
 // ── Ícones (inline, sem dependências) ───────────────────────────────────────
@@ -46,6 +48,11 @@ const ClockIcon = () => (
     <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
   </svg>
 );
+const LockIcon = () => (
+  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="4.5" y="11" width="15" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
 
 interface Props {
   courseId?: string;
@@ -59,7 +66,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const { profile } = usePlatformUserProfile();
 
   const [lessons, setLessons] = useState<LessonRef[]>(() =>
-    listLessons({ ministryId: courseId, onlyPublished: true, onlyActive: true })
+    listLessons({ ministryId: courseId, onlyPublished: true, onlyActive: true, includeComingSoon: true })
   );
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => new Set(listCompletedLessonIds()));
   // Mapa lessonId → timestamp (ms) da última vez assistida — usado p/ "continuar"
@@ -69,7 +76,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const [autoExpanded, setAutoExpanded] = useState(false);
 
   useEffect(() => {
-    const sync = () => setLessons(listLessons({ ministryId: courseId, onlyPublished: true, onlyActive: true }));
+    const sync = () => setLessons(listLessons({ ministryId: courseId, onlyPublished: true, onlyActive: true, includeComingSoon: true }));
     sync();
     const unsubscribe = subscribePlatformContent(() => sync());
     return () => unsubscribe();
@@ -108,13 +115,17 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const modules: ModuleView[] = useMemo(() => {
     const ministry = getMinistry(courseId);
     if (!ministry) return [];
+    // Drip calculado sobre o curso inteiro, na ordem (módulo, depois aula).
+    const gates = computeLessonGates(lessons, isCompleted);
     return ministry.modules.map((module) => {
-      const list = lessons
+      const list: LessonView[] = lessons
         .filter((l) => l.moduleId === module.id)
         .sort((a, b) => a.order - b.order)
-        .map((l) => ({ ...l, completed: isCompleted(l) }));
-      const completed = list.filter((l) => l.completed).length;
-      const total = list.length;
+        .map((l) => ({ ...l, completed: isCompleted(l), gate: gates.get(l.id) ?? 'available' }));
+      // Contagens só das aulas lançadas (as "em breve" não entram no X/Y nem no %).
+      const launched = list.filter((l) => l.gate !== 'coming_soon');
+      const completed = launched.filter((l) => l.completed).length;
+      const total = launched.length;
       return {
         id: module.id,
         order: module.order + 1,
@@ -124,7 +135,10 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
         total,
         completed,
         percent: total ? Math.round((completed / total) * 100) : 0,
-        soon: module.status !== 'published' || total === 0,
+        // Módulo só vira "em breve" (recolhido) se está em rascunho ou sem aulas.
+        // Módulo só com aulas "em breve" continua expansível p/ mostrá-las travadas.
+        soon: module.status !== 'published' || list.length === 0,
+        hasComingSoon: list.some((l) => l.gate === 'coming_soon'),
       };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,7 +146,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
 
   // ── Métricas do curso inteiro ─────────────────────────────────────────────
   const courseStats = useMemo(() => {
-    const all = modules.flatMap((m) => m.lessons);
+    const all = modules.flatMap((m) => m.lessons).filter((l) => l.gate !== 'coming_soon');
     const total = all.length;
     const done = all.filter((l) => l.completed).length;
     return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
@@ -142,7 +156,8 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   // 1) aula não-concluída mais recentemente assistida
   // 2) primeira aula não-concluída do curso (próxima a assistir)
   const continueLesson = useMemo(() => {
-    const all = modules.flatMap((m) => m.lessons);
+    // Só aulas liberadas (ignora travadas pelo drip e "em breve").
+    const all = modules.flatMap((m) => m.lessons).filter((l) => l.gate === 'available');
     let best: LessonView | null = null;
     let bestAt = 0;
     all.forEach((l) => {
@@ -170,15 +185,16 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
     navigate(`/curso/${courseId}/aula?vid=${encodeURIComponent(videoId)}&mod=${encodeURIComponent(moduleId)}`);
   };
   const resumeModule = (m: ModuleView) => {
-    if (!m.lessons.length) return;
+    const open = m.lessons.filter((l) => l.gate === 'available');
+    if (!open.length) return;
     let best: LessonView | null = null;
     let bestAt = 0;
-    m.lessons.forEach((l) => {
+    open.forEach((l) => {
       if (l.completed) return;
       const at = lastAtOf(l);
       if (at > bestAt) { bestAt = at; best = l; }
     });
-    const target = best || m.lessons.find((l) => !l.completed) || m.lessons[0];
+    const target = best || open.find((l) => !l.completed) || open[0];
     goToLesson(m.id, target.videoId);
   };
 
@@ -367,7 +383,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                           {m.description}
                         </span>
                       )}
-                      {m.soon ? (
+                      {m.soon || (m.total === 0 && m.hasComingSoon) ? (
                         <span className="text-[11px] text-golden">Em breve</span>
                       ) : (
                         <span className="flex items-center gap-2 mt-1.5">
@@ -386,6 +402,24 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                     <div className="border-t border-white/8 px-2.5 pb-2.5 pt-1">
                       {m.lessons.map((l) => {
                         const current = continueLesson?.id === l.id;
+                        // Aula travada (drip) ou "em breve": não clicável.
+                        if (l.gate !== 'available') {
+                          const soon = l.gate === 'coming_soon';
+                          return (
+                            <div
+                              key={l.id}
+                              aria-disabled="true"
+                              title={soon ? 'Em breve' : 'Conclua a aula anterior para liberar'}
+                              className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-left border border-transparent opacity-70 cursor-not-allowed select-none"
+                            >
+                              <span className="shrink-0 text-slate/40"><LockIcon /></span>
+                              <span className="flex-1 text-[13px] text-slate">{l.title}</span>
+                              <span className={`text-[11px] shrink-0 ${soon ? 'text-golden' : 'text-slate'}`}>
+                                {soon ? 'Em breve' : 'Conclua a anterior'}
+                              </span>
+                            </div>
+                          );
+                        }
                         return (
                           <button
                             key={l.id}
@@ -415,12 +449,14 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                         );
                       })}
 
-                      <button
-                        onClick={() => resumeModule(m)}
-                        className="w-full mt-1.5 bg-mint text-navy text-[13px] font-semibold py-2.5 rounded-lg hover:bg-mint/90 transition-colors"
-                      >
-                        {m.completed === 0 ? 'Começar módulo →' : m.completed >= m.total ? 'Revisar módulo →' : 'Continuar módulo →'}
-                      </button>
+                      {m.lessons.some((l) => l.gate === 'available') && (
+                        <button
+                          onClick={() => resumeModule(m)}
+                          className="w-full mt-1.5 bg-mint text-navy text-[13px] font-semibold py-2.5 rounded-lg hover:bg-mint/90 transition-colors"
+                        >
+                          {m.completed === 0 ? 'Começar módulo →' : m.completed >= m.total ? 'Revisar módulo →' : 'Continuar módulo →'}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

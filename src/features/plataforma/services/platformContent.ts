@@ -596,6 +596,9 @@ export function listLessons(options?: {
   moduleOrder?: number;
   onlyPublished?: boolean;
   onlyActive?: boolean;
+  /** Inclui aulas "em breve" (publicadas com data de liberação futura), para a
+   *  tela de módulos mostrá-las travadas. Sem isto, elas ficam ocultas. */
+  includeComingSoon?: boolean;
 }): LessonRef[] {
   const result: LessonRef[] = [];
   cache.ministries.forEach((ministry) => {
@@ -613,7 +616,12 @@ export function listLessons(options?: {
           const isPublished = lesson.status === 'published' && (!relAt || relAt <= now);
           // Programada com data já passada → também visível (auto-publish implícito)
           const isScheduledPast = lesson.status === 'scheduled' && relAt !== null && relAt <= now;
-          if (!isPublished && !isScheduledPast) return;
+          // "Em breve": publicada/programada com data futura. Normalmente oculta;
+          // incluída só quando o chamador pede (tela de módulos), p/ mostrar travada.
+          const isComingSoon = !!options?.includeComingSoon
+            && (lesson.status === 'published' || lesson.status === 'scheduled')
+            && relAt !== null && relAt > now;
+          if (!isPublished && !isScheduledPast && !isComingSoon) return;
         }
         if (options?.onlyActive && !lesson.isActive) return;
         result.push({
