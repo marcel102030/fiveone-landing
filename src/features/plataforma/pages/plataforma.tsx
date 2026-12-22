@@ -420,6 +420,10 @@ const PaginaInicial = () => {
         {/* ── FUNDO DECORATIVO GLOBAL ─────────────────────────────────────── */}
         <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
 
+          {/* Profundidade — gradiente vertical (topo levemente mais claro → base mais funda) + vinheta na base */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1b30] via-navy to-[#05101f]" />
+          <div className="absolute inset-x-0 bottom-0 h-[45vh] bg-gradient-to-t from-[#040b16] to-transparent" />
+
           {/* Grid de pontos — padrão profissional */}
           <div className="absolute inset-0 opacity-[0.07]" style={{
             backgroundImage: 'radial-gradient(circle, #64ffda 1px, transparent 1px)',
@@ -958,6 +962,24 @@ const PaginaInicial = () => {
               </a>
 
             </div>
+          </div>
+        </section>
+
+        {/* ── FECHAMENTO DA PÁGINA ─────────────────────────────────────────── */}
+        <section className="relative z-10 border-t border-slate/10 py-14 sm:py-20">
+          <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 text-center">
+            <div className="flex items-center gap-5 opacity-30 grayscale sm:gap-7">
+              <img src={iconApostolo}    alt="" className="w-7 sm:w-8" />
+              <img src={iconProfeta}     alt="" className="w-7 sm:w-8" />
+              <img src={iconEvangelista} alt="" className="w-7 sm:w-8" />
+              <img src={iconPastor}      alt="" className="w-7 sm:w-8" />
+              <img src={iconMestre}      alt="" className="w-7 sm:w-8" />
+            </div>
+            <p className="text-2xs font-medium uppercase tracking-[0.35em] text-mint/50">Efésios 4:11–16</p>
+            <p className="text-xl font-bold text-slate-white sm:text-2xl">Desenvolva o seu chamado.</p>
+            <p className="max-w-md text-sm leading-relaxed text-slate/70">
+              Cresça na fé, no caráter e no serviço — um passo de cada vez, no seu ritmo.
+            </p>
           </div>
         </section>
 
