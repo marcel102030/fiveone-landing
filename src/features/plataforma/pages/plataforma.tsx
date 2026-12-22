@@ -409,6 +409,18 @@ const PaginaInicial = () => {
 
   // enrolledCourses já calculado acima — courseStats removido (multi-curso futuro)
 
+  // Capa do curso principal — enriquece o hero (accent de fundo + thumbnail do CTA)
+  const heroCover = useMemo(() => {
+    const first = enrolledCourses[0]
+    if (!first) return null
+    const m = first.ministry
+    const banner = m?.banner
+    const dataUrlSafe = banner?.dataUrl && banner.dataUrl.length < 200_000 ? banner.dataUrl : null
+    const label = m?.name || first.id
+    const localCover = LOCAL_COURSE_COVERS.find((c) => c.match.test(label) || c.match.test(first.id))?.src || null
+    return banner?.url || dataUrlSafe || localCover || null
+  }, [enrolledCourses])
+
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <>
@@ -453,6 +465,14 @@ const PaginaInicial = () => {
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] rounded-full bg-mint/[0.09] blur-[120px]" />
             {/* Glow azul canto direito */}
             <div className="absolute -top-20 right-0 w-[500px] h-[500px] rounded-full bg-indigo-500/[0.10] blur-[120px]" />
+            {/* Capa do curso — accent suave no canto direito, esmaecida para dentro do navy */}
+            {heroCover && (
+              <div className="absolute inset-y-0 right-0 hidden w-1/2 lg:block">
+                <img src={heroCover} alt="" className="h-full w-full object-cover object-center opacity-[0.16]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/40" />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy/70 to-transparent" />
+              </div>
+            )}
             {/* Referência bíblica discreta */}
             <span className="absolute top-5 left-6 text-2xs font-medium text-mint/[0.18] tracking-[0.35em] uppercase select-none">
               Efésios 4:11–16
@@ -564,8 +584,16 @@ const PaginaInicial = () => {
                       onClick={() => navigate(`/curso/${primaryCourseId}/modulos`)}
                       className="group w-full flex items-center gap-4 bg-mint/10 border border-mint/30 hover:border-mint/60 hover:bg-mint/15 rounded-2xl p-4 sm:p-5 transition-all text-left"
                     >
-                      <div className="w-12 h-12 rounded-xl bg-mint/20 border border-mint/30 flex items-center justify-center text-mint flex-shrink-0">
-                        <PlayIcon />
+                      <div className="relative w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden bg-navy flex-shrink-0">
+                        {heroCover
+                          ? <img src={heroCover} alt="" className="w-full h-full object-cover" />
+                          : <div className="w-full h-full bg-gradient-to-br from-indigo-900 to-navy-light" />
+                        }
+                        <div className="absolute inset-0 bg-navy/35 flex items-center justify-center">
+                          <div className="w-8 h-8 rounded-full bg-mint flex items-center justify-center text-navy shadow-mint">
+                            <PlayIcon />
+                          </div>
+                        </div>
                       </div>
                       <div className="flex-1">
                         <p className="text-2xs text-mint font-semibold uppercase tracking-wider mb-0.5">Pronto para começar?</p>
