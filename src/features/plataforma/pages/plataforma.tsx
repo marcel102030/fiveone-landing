@@ -456,7 +456,7 @@ const PaginaInicial = () => {
           </div>
 
           {/* ── NOVO HERO: saudação + progresso + próxima aula ────────────── */}
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-9">
             <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-12">
 
               {/* Esquerda: saudação + anel de progresso */}
@@ -602,7 +602,7 @@ const PaginaInicial = () => {
           })
 
           return (
-            <section className="relative z-10 py-8 sm:py-12 border-b border-slate/10 bg-navy-light/50 overflow-hidden">
+            <section className="relative z-10 py-6 sm:py-9 border-b border-slate/10 bg-navy-light/50 overflow-hidden">
               <style>{`
                 @keyframes pulse-ring {
                   0%, 100% { box-shadow: 0 0 0 0 rgba(100,255,218,0.4); }
@@ -616,7 +616,7 @@ const PaginaInicial = () => {
               </div>
 
               <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
-                <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center justify-between mb-6">
                   <h2 className="text-base font-bold text-slate-white">Sua jornada no curso</h2>
                   <span className="text-2xs text-slate tabular-nums">
                     {mods.filter(m => m.isComplete).length}/{mods.length} módulos concluídos
@@ -772,7 +772,7 @@ const PaginaInicial = () => {
         )}
 
         {/* ── EXPLORE TAMBÉM (cursos + leituras) ───────────────────────────── */}
-        <section className="relative z-10 py-10 sm:py-14 border-t border-slate/10 bg-navy-light/40">
+        <section className="relative z-10 py-8 sm:py-11 border-t border-slate/10 bg-navy-light/40">
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-mint/[0.10] blur-[100px]" />
           </div>
@@ -790,12 +790,54 @@ const PaginaInicial = () => {
                 <p className="text-slate text-sm">Você ainda não está matriculado em nenhum curso.</p>
                 <p className="text-slate/60 text-xs mt-1">Entre em contato com o administrador para solicitar acesso.</p>
               </div>
+            ) : enrolledCourses.length === 1 ? (
+              (() => {
+                const { id, ministry } = enrolledCourses[0]
+                const label = ministry?.name || id
+                const tagline = ministry?.tagline
+                const banner = ministry?.banner
+                const dataUrlSafe = banner?.dataUrl && banner.dataUrl.length < 200_000 ? banner.dataUrl : null
+                const localCover = LOCAL_COURSE_COVERS.find((c) => c.match.test(label) || c.match.test(id))?.src || null
+                const bannerUrl = banner?.url || dataUrlSafe || localCover
+                const gradient = ministry?.gradient || 'linear-gradient(135deg, #0f172a, #0369a1)'
+                return (
+                  <Link
+                    to={`/curso/${id}/modulos`}
+                    className="group relative grid grid-cols-1 overflow-hidden rounded-[28px] border border-mint/25 bg-navy-lighter transition-all duration-300 hover:border-mint/60 hover:shadow-[0_24px_60px_rgba(0,229,255,0.16)] sm:grid-cols-[minmax(0,260px)_1fr]"
+                    aria-label={`Acessar ${label}`}
+                  >
+                    {/* Capa */}
+                    <div className="relative h-44 overflow-hidden sm:h-auto sm:min-h-[280px]">
+                      {bannerUrl ? (
+                        <img src={bannerUrl} alt={label} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      ) : (
+                        <div className="absolute inset-0" style={{ background: gradient }} />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/30 to-transparent sm:bg-gradient-to-r" />
+                    </div>
+                    {/* Conteúdo */}
+                    <div className="relative flex flex-col justify-center gap-3 p-6 sm:p-8">
+                      <span className="inline-flex w-fit items-center rounded-full border border-mint/25 bg-navy/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-mint">
+                        Seu curso
+                      </span>
+                      <h3 className="text-2xl font-bold leading-tight text-slate-white sm:text-3xl">{label}</h3>
+                      {tagline && <p className="max-w-md text-sm text-slate-light/80">{tagline}</p>}
+                      <div className="mt-1 flex items-center gap-3">
+                        <div className="h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-navy">
+                          <div className="h-full rounded-full bg-mint transition-all duration-700" style={{ width: `${progressPercent}%` }} />
+                        </div>
+                        <span className="text-2xs tabular-nums text-slate">{progressPercent}% concluído</span>
+                      </div>
+                      <div className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-mint px-5 py-2.5 text-sm font-bold text-navy shadow-mint transition-all group-hover:shadow-mint-strong">
+                        <span>{progressPercent > 0 ? 'Continuar curso' : 'Entrar no curso'}</span>
+                        <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
+                      </div>
+                    </div>
+                  </Link>
+                )
+              })()
             ) : (
-              <div className={`grid gap-5 lg:gap-6 items-stretch ${
-                enrolledCourses.length === 1
-                  ? 'grid-cols-1 max-w-sm mx-auto'
-                  : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
-              }`}>
+              <div className="grid gap-5 lg:gap-6 items-stretch grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {enrolledCourses.map(({ id, ministry }) => {
                   const label = ministry?.name || id
                   const gradient = ministry?.gradient || 'linear-gradient(135deg, #0f172a, #0369a1)'
@@ -861,7 +903,7 @@ const PaginaInicial = () => {
         </section>
 
         {/* ── DESCUBRA MAIS NO FIVE ONE ────────────────────────────────────── */}
-        <section className="relative z-10 py-10 sm:py-14 border-t border-slate/10 overflow-hidden">
+        <section className="relative z-10 py-8 sm:py-11 border-t border-slate/10 overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden select-none">
             <div className="absolute top-0 left-0 w-[500px] h-[300px] rounded-full bg-indigo-500/[0.10] blur-[100px]" />
             <div className="absolute bottom-0 right-1/4 w-[400px] h-[300px] rounded-full bg-mint/[0.10] blur-[100px]" />
