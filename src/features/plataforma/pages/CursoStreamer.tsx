@@ -6,6 +6,7 @@ import { getCurrentUserId } from '../../../shared/utils/user';
 import { listLessons, LessonRef } from '../services/platformContent';
 import { computeLessonGates } from '../services/lessonGating';
 import { listCompletedLessonIds } from '../../../shared/utils/completedLessons';
+import { useCourseAccess } from '../hooks/useCourseAccess';
 
 interface Props {
   courseId?: string;
@@ -19,11 +20,19 @@ const CursoStreamer = ({ courseId }: Props) => {
   const { profile } = usePlatformUserProfile();
   const isAdmin = profile?.role === 'ADMIN';
   const allowed = isAdmin || hasEarlyAccess(id, getCurrentUserId() || profile?.email || null);
+  const access = useCourseAccess(id);
 
   // Pré-venda: bloqueia o acesso direto à aula (por URL) até o lançamento.
   // Manda para a tela do curso, que mostra o contador "abre em ...".
   // Admins e e-mails com acesso antecipado passam direto.
   if (isCourseLocked(id) && !allowed) {
+    return <Navigate to={`/curso/${id}/modulos`} replace />;
+  }
+
+  // Trava por compra + drip de etapas: sem acesso, volta para a tela do curso
+  // (que mostra "adquira" ou "etapa bloqueada"). Enquanto resolve, não renderiza o player.
+  if (access.status === 'loading') return null;
+  if (access.status !== 'ok') {
     return <Navigate to={`/curso/${id}/modulos`} replace />;
   }
 

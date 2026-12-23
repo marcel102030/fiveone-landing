@@ -10,6 +10,8 @@ import { listCompletedLessonIds, reconcileCompletedLessons } from '../../../shar
 import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import { getCourseLaunchDate, hasEarlyAccess } from '../config/courseLaunch';
 import CourseLockScreen from '../components/CourseLockScreen';
+import CourseAccessScreen from '../components/CourseAccessScreen';
+import { useCourseAccess } from '../hooks/useCourseAccess';
 import { computeLessonGates, LessonGate } from '../services/lessonGating';
 
 type LessonView = LessonRef & { completed: boolean; gate: LessonGate };
@@ -64,6 +66,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const navigate = useNavigate();
   const { email: authEmail } = useAuth();
   const { profile } = usePlatformUserProfile();
+  const access = useCourseAccess(courseId);
 
   const [lessons, setLessons] = useState<LessonRef[]>(() =>
     listLessons({ ministryId: courseId, onlyPublished: true, onlyActive: true, includeComingSoon: true })
@@ -226,6 +229,32 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
       <>
         <Header />
         <CourseLockScreen courseName={courseName} launchDate={launchDate} />
+      </>
+    );
+  }
+
+  // ── Trava por compra + drip de etapas (Jornada) ───────────────────────────
+  if (access.status === 'loading') {
+    return (
+      <>
+        <Header />
+        <div className="min-h-screen bg-navy flex items-center justify-center text-sm text-slate">Verificando acesso…</div>
+      </>
+    );
+  }
+  if (access.status === 'not_bought') {
+    return (
+      <>
+        <Header />
+        <CourseAccessScreen variant="buy" courseName={courseName} />
+      </>
+    );
+  }
+  if (access.status === 'stage_locked') {
+    return (
+      <>
+        <Header />
+        <CourseAccessScreen variant="locked" courseName={courseName} label={access.label} />
       </>
     );
   }

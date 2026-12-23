@@ -14,6 +14,8 @@ import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile'
 import { ConfirmModal } from '../../../shared/components/ui'
 import { useAuth } from '../../../shared/contexts/AuthContext'
 import { getEnrollments } from '../services/userAccount'
+import { fetchEntryStage } from '../services/entryStage'
+import { computeStageGates, isJornadaCourse, makeIsStageCompleted, stageGateLabel, StageGate } from '../services/stageGating'
 import { useStudentProgress, recoverLocalProgress } from '../hooks/useStudentProgress'
 // useEffectBlog/useStateBlog removidos: card Para Ler agora usa imagem fixa
 import apologeticaCover from '../../institucional/assets/images/capa_curso_apologetica.jpg'
@@ -126,6 +128,7 @@ const PaginaInicial = () => {
   // ── Estado de conteúdo ────────────────────────────────────────────────────
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([])
   const [enrollmentsLoaded, setEnrollmentsLoaded] = useState(false)
+  const [entryStage, setEntryStage] = useState<number | null>(null)
   const [allLessons, setAllLessons] = useState<LessonRef[]>([])
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 640px)').matches)
 
@@ -164,6 +167,12 @@ const PaginaInicial = () => {
     getEnrollments(effectiveUid)
       .then(ids => { setEnrolledCourseIds(ids); setEnrollmentsLoaded(true) })
       .catch(() => { setEnrolledCourseIds([]); setEnrollmentsLoaded(true) })
+  }, [effectiveUid])
+
+  // ── Etapa inicial da Jornada (do teste de maturidade) ─────────────────────
+  useEffect(() => {
+    if (!effectiveUid) { setEntryStage(null); return }
+    fetchEntryStage(effectiveUid).then(setEntryStage).catch(() => setEntryStage(null))
   }, [effectiveUid])
 
   // ── Aulas dos cursos matriculados ─────────────────────────────────────────
@@ -400,6 +409,14 @@ const PaginaInicial = () => {
 
   // Cursos matriculados com metadados do ministry — depende do conteúdo carregado
   const platformContent = usePlatformContent()
+  // Drip de ETAPAS: estado de cada curso da Jornada (abre a partir da etapa do teste).
+  const stageGates = useMemo(
+    () => computeStageGates(entryStage, makeIsStageCompleted(completedIds)),
+    // platformContent.ministries garante recomputar quando o conteúdo carrega
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entryStage, completedIds, platformContent.ministries],
+  )
+
   const enrolledCourses = useMemo(() =>
     enrolledCourseIds.map(id => ({
       id,
@@ -881,12 +898,19 @@ const PaginaInicial = () => {
                   const bannerUrl = banner?.url || dataUrlSafe || localCover
                   // Iniciais do curso para o fallback (até 2 letras).
                   const initials = (label || id).replace(/[^A-Za-zÀ-ú0-9]+/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('')
+                  const gate: StageGate = isJornadaCourse(id) ? (stageGates.get(id) ?? 'available') : 'available'
+                  const locked = gate !== 'available'
+                  const lockReason = stageGateLabel(gate)
                   return (
                     <Link
                       key={id}
                       to={`/curso/${id}/modulos`}
-                      className="group relative min-h-[280px] sm:min-h-[340px] lg:min-h-[390px] rounded-[28px] overflow-hidden border border-mint/25 bg-navy-lighter hover:border-mint/60 hover:-translate-y-1.5 hover:shadow-[0_20px_50px_rgba(0,229,255,0.16)] transition-all duration-300"
-                      aria-label={`Acessar ${label}`}
+                      className={`group relative min-h-[280px] sm:min-h-[340px] lg:min-h-[390px] rounded-[28px] overflow-hidden border transition-all duration-300 ${
+                        locked
+                          ? 'border-white/10 bg-navy-lighter'
+                          : 'border-mint/25 bg-navy-lighter hover:border-mint/60 hover:-translate-y-1.5 hover:shadow-[0_20px_50px_rgba(0,229,255,0.16)]'
+                      }`}
+                      aria-label={locked ? `${label} — ${lockReason}` : `Acessar ${label}`}
                     >
                       {bannerUrl ? (
                         <img src={bannerUrl} alt={label} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
@@ -906,12 +930,20 @@ const PaginaInicial = () => {
                         </>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-b from-navy/10 via-navy/35 to-navy/95" />
+                      {locked && <div className="absolute inset-0 bg-navy/70 [filter:grayscale(0.6)]" aria-hidden />}
 
                       <div className="absolute top-4 left-4 z-10">
-                        <span className="inline-flex items-center rounded-full border border-mint/25 bg-navy/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-mint backdrop-blur-md">
+                        <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] backdrop-blur-md ${
+                          locked ? 'border-white/15 bg-navy/70 text-slate-light' : 'border-mint/25 bg-navy/70 text-mint'
+                        }`}>
                           Seu curso
                         </span>
                       </div>
+                      {locked && (
+                        <div className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full border border-white/15 bg-navy/75 text-slate-light flex items-center justify-center backdrop-blur-md">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="11" width="15" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                        </div>
+                      )}
 
                       <div className="absolute left-4 right-4 bottom-16 z-10 sm:bottom-20">
                         <p className="text-slate-white font-bold text-xl sm:text-2xl leading-tight drop-shadow-lg">{label}</p>
@@ -921,10 +953,17 @@ const PaginaInicial = () => {
                       </div>
 
                       <div className="absolute right-3 bottom-3 z-10">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-mint/20 bg-navy/55 px-3 py-2 text-[12px] font-semibold text-mint backdrop-blur-sm shadow-[0_8px_20px_rgba(2,8,23,0.18)] transition-all group-hover:border-mint/40 group-hover:bg-navy/72">
-                          <span>Entrar</span>
-                          <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
-                        </div>
+                        {locked ? (
+                          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-navy/65 px-3 py-2 text-[12px] font-semibold text-slate-light backdrop-blur-sm">
+                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="11" width="15" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                            <span>{lockReason}</span>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-2 rounded-full border border-mint/20 bg-navy/55 px-3 py-2 text-[12px] font-semibold text-mint backdrop-blur-sm shadow-[0_8px_20px_rgba(2,8,23,0.18)] transition-all group-hover:border-mint/40 group-hover:bg-navy/72">
+                            <span>Entrar</span>
+                            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+                          </div>
+                        )}
                       </div>
                     </Link>
                   )
