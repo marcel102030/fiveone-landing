@@ -1,3 +1,5 @@
+import { VIVA_HOTMART_URL } from '../../institucional/data/courses';
+
 interface Props {
   variant: 'buy' | 'locked';
   courseName: string;
@@ -40,7 +42,9 @@ export default function CourseAccessScreen({ variant, courseName, label }: Props
               liberada, você acessa todas as etapas, começando pela sua.
             </p>
             <a
-              href="https://fiveonemovement.com/jornada-crista"
+              href={VIVA_HOTMART_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-block w-full mt-6 rounded-xl bg-mint px-5 py-3.5 text-sm font-bold text-navy shadow-mint hover:bg-mint/90 transition-colors"
             >
               Quero fazer a Jornada
