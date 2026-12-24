@@ -218,11 +218,13 @@ export function PWAInstallBanner() {
 
 // ── Item no menu do avatar ────────────────────────────────────────────────────
 export function PWAInstallMenuItem({ onClose }: { onClose?: () => void }) {
-  const { state, os, hasPrompt, install } = usePWAInstall();
+  const { state, os, hasPrompt, isMobile, install } = usePWAInstall();
   const [showModal, setShowModal] = useState(false);
 
   // Só aparece em escolafiveone.com
   if (typeof window !== 'undefined' && window.location.hostname !== 'escolafiveone.com') return null;
+  // Só em celular/tablet — nunca no computador
+  if (!isMobile) return null;
   // Não aparece se já instalado
   if (state === 'installed') return null;
 

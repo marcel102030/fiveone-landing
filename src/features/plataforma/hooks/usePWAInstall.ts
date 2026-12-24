@@ -50,6 +50,7 @@ export interface PWAInstall {
   state:          PWAState;
   os:             DeviceOS;
   hasPrompt:      boolean;   // true = prompt nativo disponível (Android/Desktop)
+  isMobile:       boolean;   // true = celular/tablet (nunca no computador)
   canShow:        boolean;   // true = mostrar banner
   install:        () => Promise<void>;
   dismiss:        () => void;
@@ -147,6 +148,7 @@ export function usePWAInstall(): PWAInstall {
     state,
     os,
     hasPrompt: !!prompt,
+    isMobile: isMobileOrTablet(os),
     canShow,
     install,
     dismiss,
