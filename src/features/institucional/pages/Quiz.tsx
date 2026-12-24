@@ -966,15 +966,12 @@ const Quiz = () => {
             : 'Transforme o seu resultado em um plano de verdade'}
         </h3>
         <p className="result-cta-text">
-          O teste revelou <strong>qual</strong> é o seu dom. O PDF mostra <strong>o que fazer com ele</strong>:
-          um dossiê completo de 9 páginas que vira o seu guia pra desenvolver o seu ministério — e parar de
-          viver abaixo do seu chamado.
+          O teste mostrou <strong>qual</strong> é o seu dom. O PDF mostra <strong>o que fazer com ele</strong>.
         </p>
-        <ul style={{ listStyle: 'none', padding: 0, margin: '6px auto 16px', textAlign: 'left', maxWidth: 480 }}>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>O seu dom por dentro:</strong> as forças que Deus te deu, as armadilhas a evitar e como você edifica a Igreja.</span></li>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>O mapa dos 5 ministérios:</strong> os seus percentuais e o que o seu equilíbrio revela sobre o seu momento.</span></li>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>Um plano de 30 dias:</strong> passo a passo pra sair da teoria e viver o seu chamado na prática.</span></li>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>Pra guardar e liderar:</strong> releia nos momentos de dúvida e use pra discipular quem anda com você.</span></li>
+        <ul style={{ listStyle: 'none', padding: 0, margin: '6px auto 16px', textAlign: 'left', maxWidth: 440 }}>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>O seu dom por dentro</strong> — forças, riscos e como Deus te usa.</span></li>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>O mapa dos 5 ministérios</strong> — com os seus percentuais.</span></li>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>Um plano de 30 dias</strong> — pra viver o seu chamado na prática.</span></li>
         </ul>
         {PDF_PAID ? (
           <>
@@ -986,11 +983,8 @@ const Quiz = () => {
             >
               {unlocking ? 'Abrindo o checkout…' : `🔓 Quero o meu PDF agora — ${PDF_PRICE}`}
             </button>
-            <p className="result-cta-text" style={{ marginTop: 11, fontSize: '0.85rem', opacity: 0.92 }}>
-              <strong style={{ color: '#64ffda' }}>Valor de lançamento</strong> — menos que um lanche, e é seu pra sempre.
-            </p>
-            <p className="result-cta-text" style={{ marginTop: 4, fontSize: '0.78rem', opacity: 0.7 }}>
-              Acesso na hora (aqui e no seu e-mail) · pagamento 100% seguro pela Hotmart.
+            <p className="result-cta-text" style={{ marginTop: 11, fontSize: '0.82rem', opacity: 0.85 }}>
+              <strong style={{ color: '#64ffda' }}>Valor de lançamento</strong> · acesso na hora e no seu e-mail · pagamento seguro pela Hotmart.
             </p>
           </>
         ) : (
