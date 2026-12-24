@@ -38,6 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading: true,
   })
 
+  // Mantém o store legado (platform_user_email, lido por getCurrentUserId) em
+  // sincronia com a SESSÃO do Supabase — a fonte de verdade da identidade.
+  // Sem isto, ao RESTAURAR a sessão (reload, novo navegador/aba, token refresh)
+  // o setCurrentUser do signIn não roda, o e-mail legado fica vazio e o app
+  // passa a tratar o usuário como deslogado/não-admin (ex.: perfil/isAdmin,
+  // trava de drip). Espelha em localStorage para acompanhar a persistência da
+  // própria sessão do Supabase (que também fica em localStorage).
+  const syncLegacyUser = useCallback((session: Session | null) => {
+    const sessionEmail = session?.user?.email ?? null
+    if (sessionEmail) setCurrentUser(sessionEmail, true)
+  }, [])
+
   // Carrega sessão existente e assina mudanças
   useEffect(() => {
     let mounted = true
@@ -45,12 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Sessão atual
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!mounted) return
+      syncLegacyUser(session)
       setState({ session, user: session?.user ?? null, loading: false })
     })
 
     // Listener de mudanças (login, logout, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return
+      // Logout explícito limpa o store legado via signOut(); aqui só espelhamos
+      // sessões ativas (login, restauração, refresh de token).
+      if (event !== 'SIGNED_OUT') syncLegacyUser(session)
       setState({ session, user: session?.user ?? null, loading: false })
     })
 
@@ -58,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false
       subscription.unsubscribe()
     }
-  }, [])
+  }, [syncLegacyUser])
 
   // ── signIn ─────────────────────────────────────────────────────────────────
 
