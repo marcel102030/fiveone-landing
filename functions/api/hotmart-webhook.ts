@@ -22,9 +22,18 @@ const CORS = {
 // Pré-venda: cursos cujo acesso só abre numa data futura. Enquanto a data não
 // chega, o e-mail de boas-vindas avisa "vaga garantida, abre em <data>".
 // Manter em sincronia com features/plataforma/config/courseLaunch.ts.
-const PRESALE_LAUNCH: Record<string, string> = {
-  APOLOGETICA: '2026-11-20T09:00:00-03:00',
-};
+const PRESALE_LAUNCH: Record<string, string> = {};
+
+// Jornada Cristã: 5 etapas. Comprar a Jornada dá direito a TODAS (matrícula nas
+// 5); a trava de etapa (useCourseAccess) é quem decide o que fica aberto.
+// Manter em sincronia com features/plataforma/services/stageGating.ts.
+const JORNADA_STAGES = ['DESCOBERTA', 'FUNDAMENTOS', 'CRESCIMENTO', 'SERVICO', 'MULTIPLICACAO'];
+
+/** Dado o curso do produto, retorna os cursos a matricular: as 5 etapas se for Jornada, senão só ele. */
+function coursesForProduct(courseId: string | null): string[] {
+  if (courseId && JORNADA_STAGES.includes(courseId.toUpperCase())) return [...JORNADA_STAGES];
+  return courseId ? [courseId] : [];
+}
 
 /** Retorna o rótulo da data (ex.: "20 de novembro") se o curso ainda não abriu; senão null. */
 function presaleLaunchLabel(courseId: string | null): string | null {
@@ -142,21 +151,40 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
       purchase?.price?.value != null ? Math.round(Number(purchase.price.value) * 100) : null;
     const paymentMethod = purchase?.payment?.type || null;
 
-    // Resolve o curso a partir do produto Hotmart (platform_product.hotmart_product_id).
+    // Resolve o produto/curso de forma robusta, em ordem de confiança:
+    //   1) id numérico do produto (platform_product.hotmart_product_id)
+    //   2) código do link de checkout (platform_product.hotmart_offer_codes)
+    //   3) fallback: se só existe UM produto ativo, usa ele
     // productUuid é a PK interna de platform_product — é ela que vai em
     // platform_purchase.product_id (FK), NÃO o productId da Hotmart.
+    const offerCode = (purchase?.offer?.code || '').trim();
     let courseId: string | null = null;
     let productUuid: string | null = null;
+    let matchedExact = false;
+
     if (productId) {
-      const { data: product } = await admin
-        .from('platform_product')
-        .select('id, ministry_id')
-        .eq('hotmart_product_id', productId)
-        .eq('is_active', true)
-        .maybeSingle();
-      courseId = (product?.ministry_id as string | undefined) ?? null;
-      productUuid = (product?.id as string | undefined) ?? null;
+      const { data } = await admin.from('platform_product')
+        .select('id, ministry_id').eq('hotmart_product_id', productId).eq('is_active', true).maybeSingle();
+      if (data) { courseId = (data.ministry_id as string | null) ?? null; productUuid = data.id as string; matchedExact = true; }
     }
+    if (!productUuid && offerCode) {
+      const { data } = await admin.from('platform_product')
+        .select('id, ministry_id').contains('hotmart_offer_codes', [offerCode]).eq('is_active', true).maybeSingle();
+      if (data) { courseId = (data.ministry_id as string | null) ?? null; productUuid = data.id as string; }
+    }
+    if (!productUuid) {
+      const { data } = await admin.from('platform_product')
+        .select('id, ministry_id').eq('is_active', true).limit(2);
+      if (data && data.length === 1) { courseId = (data[0].ministry_id as string | null) ?? null; productUuid = data[0].id as string; }
+    }
+    // Auto-correção: na 1ª venda que casou por código/fallback, grava o id numérico
+    // real no produto, para que as próximas casem direto (match exato).
+    if (productUuid && !matchedExact && productId) {
+      await admin.from('platform_product').update({ hotmart_product_id: productId }).eq('id', productUuid);
+    }
+
+    // Cursos a matricular (as 5 etapas quando for a Jornada).
+    const courses = coursesForProduct(courseId);
 
     // ── 2) Eventos de REVOGAÇÃO (reembolso/chargeback/cancelamento) ─────────
     const REVOKE_EVENTS = [
@@ -164,9 +192,9 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
       'PURCHASE_CANCELED', 'PURCHASE_CANCELLATION', 'SUBSCRIPTION_CANCELLATION',
     ];
     if (REVOKE_EVENTS.includes(event)) {
-      if (email && courseId) {
+      if (email && courses.length) {
         await admin.from('platform_enrollment')
-          .delete().eq('user_email', email).eq('course_id', courseId);
+          .delete().eq('user_email', email).in('course_id', courses);
       }
       if (transaction) {
         // status precisa respeitar o CHECK da tabela (approved/refunded/chargeback/…)
@@ -194,8 +222,8 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
         status: 400, headers: { 'content-type': 'application/json', ...CORS },
       });
     }
-    if (!courseId) {
-      return new Response(JSON.stringify({ ok: false, error: 'Produto Hotmart nao mapeado para um curso', productId }), {
+    if (!courses.length) {
+      return new Response(JSON.stringify({ ok: false, error: 'Produto Hotmart nao mapeado para um curso', productId, offerCode }), {
         status: 422, headers: { 'content-type': 'application/json', ...CORS },
       });
     }
@@ -222,8 +250,8 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
           /duplicate|unique/i.test(purchaseErr.message);
         if (dup) {
           await admin.from('platform_enrollment')
-            .upsert({ user_email: email, course_id: courseId }, { onConflict: 'user_email,course_id' });
-          return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, course: courseId }), {
+            .upsert(courses.map((c) => ({ user_email: email, course_id: c })), { onConflict: 'user_email,course_id' });
+          return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, courses }), {
             status: 200, headers: { 'content-type': 'application/json', ...CORS },
           });
         }
@@ -263,24 +291,28 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
       createdAccount = true;
     }
 
-    // ── 6) Matrícula no curso comprado (idempotente — cobre 2ª compra) ──────
+    // ── 6) Matrícula nos cursos comprados (idempotente — Jornada = 5 etapas) ─
     await admin.from('platform_enrollment')
-      .upsert({ user_email: email, course_id: courseId }, { onConflict: 'user_email,course_id' });
+      .upsert(courses.map((c) => ({ user_email: email, course_id: c })), { onConflict: 'user_email,course_id' });
 
     // ── 7) E-mail: só envia credenciais quando a conta foi criada agora ─────
     let emailSent = false;
     if (createdAccount && env.RESEND_API_KEY) {
-      // Título legível do curso para o e-mail (fallback no nome padrão).
-      let courseTitle = 'Defenda a sua Fé';
-      const { data: ministry } = await admin
-        .from('platform_ministry').select('title').eq('id', courseId).maybeSingle();
-      if (ministry?.title) courseTitle = ministry.title as string;
+      // Título legível do curso para o e-mail. Na Jornada (5 etapas), usa o nome
+      // do programa; senão o título do curso específico.
+      let courseTitle = 'Jornada Cristã';
+      if (courses.length <= 1) {
+        courseTitle = 'Defenda a sua Fé';
+        const { data: ministry } = await admin
+          .from('platform_ministry').select('title').eq('id', courseId).maybeSingle();
+        if (ministry?.title) courseTitle = ministry.title as string;
+      }
       const launchLabel = presaleLaunchLabel(courseId);
       emailSent = await sendWelcomeEmail({ env, to: email, name, user: email, password, course: courseTitle, launchLabel });
     }
 
     return new Response(
-      JSON.stringify({ ok: true, created: createdAccount, enrolled: courseId, emailSent }),
+      JSON.stringify({ ok: true, created: createdAccount, enrolled: courses, emailSent }),
       { status: 200, headers: { 'content-type': 'application/json', ...CORS } }
     );
   } catch (e: any) {
