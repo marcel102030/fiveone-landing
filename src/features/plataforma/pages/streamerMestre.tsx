@@ -14,6 +14,8 @@ import {
   setLessonCompleted,
 } from '../../../shared/utils/completedLessons';
 import { LessonRef, listLessons, MinistryKey, subscribePlatformContent } from '../services/platformContent';
+import { computeLessonGates, isComingSoon, LessonGate } from '../services/lessonGating';
+import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import SubjectDropdown, { SubjectOption } from '../components/SubjectDropdown/SubjectDropdown';
 import { openStoredFile } from '../../../shared/utils/storedFile';
 import { ConfirmModal } from '../../../shared/components/ui';
@@ -410,6 +412,9 @@ function formatBytes(bytes: number): string {
 // ── Component ───────────────────────────────────────────────────────────────
 const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   const { email } = useAuth();
+  const { profile } = usePlatformUserProfile();
+  // Admin revisa o curso livremente (fura o drip), igual ao guard em CursoStreamer.
+  const isAdmin = profile?.role === 'ADMIN';
   // Ref sempre atualizado — evita closure stale no useEffect de unmount (deps=[])
   const emailRef = useRef<string | null>(null);
   emailRef.current = email;
@@ -591,6 +596,16 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   }, [currentIndex, cancelAutoPlay]);
 
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => new Set(listCompletedLessonIds()));
+  // Ref sempre atual — para ler conclusões dentro de effects/callbacks sem closure stale.
+  const completedIdsRef = useRef(completedIds);
+  useEffect(() => { completedIdsRef.current = completedIds; }, [completedIds]);
+  const isLessonDone = useCallback(
+    (l?: LessonRef | null) => !!l && (completedIdsRef.current.has(l.videoId) || completedIdsRef.current.has(l.id)),
+    [],
+  );
+  // Navegação por teclado usa este ref (preenchido abaixo) para evitar closure stale
+  // sem reassinar o listener a cada render.
+  const keyNavRef = useRef<{ next: () => void; prev: () => void }>({ next: () => {}, prev: () => {} });
 
   // Todas as aulas do curso inteiro (todos os módulos) — usado para detectar 100% concluído.
   const allCourseLessonIds = useMemo(
@@ -719,6 +734,23 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   }, [videoList.length]);
 
   const currentVideo = videoList[currentIndex];
+
+  // ── Drip de aulas (sequência + "em breve") ────────────────────────────────
+  // Mesma regra da tela de Módulos: a lista lateral e os botões "Próxima" não
+  // devem levar o aluno para uma aula ainda travada. Admin fura o drip (revisão).
+  const lessonGates = useMemo(
+    () => computeLessonGates(videoList, (l) => completedIds.has(l.videoId) || completedIds.has(l.id)),
+    [videoList, completedIds],
+  );
+  const gateOfLesson = useCallback(
+    (l?: LessonRef | null): LessonGate => (l ? lessonGates.get(l.id) ?? 'available' : 'available'),
+    [lessonGates],
+  );
+  const canAccessLesson = useCallback(
+    (l?: LessonRef | null) => isAdmin || gateOfLesson(l) === 'available',
+    [isAdmin, gateOfLesson],
+  );
+
   const embedSrc = useMemo(() => {
     if (!currentVideo) return '';
     const extracted = extractEmbedSrc(currentVideo.embedCode);
@@ -759,6 +791,12 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   useEffect(() => {
     if (!currentVideo?.videoId) return;
     const stored = getStoredProgress(currentVideo);
+    // Aula já concluída reabre do início (rever), não perto do fim.
+    if (isLessonDone(currentVideo)) {
+      setUiProgress({ watchedSeconds: 0, durationSeconds: stored?.durationSeconds || 0 });
+      pendingSeekRef.current = 0;
+      return;
+    }
     if (stored && stored.watchedSeconds > 0) {
       setUiProgress({ watchedSeconds: stored.watchedSeconds, durationSeconds: stored.durationSeconds });
       return;
@@ -811,15 +849,15 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
       if (target.isContentEditable) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setCurrentIndex(prev => Math.min(prev + 1, videoList.length - 1));
+        keyNavRef.current.next();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setCurrentIndex(prev => Math.max(prev - 1, 0));
+        keyNavRef.current.prev();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [videoList.length]);
+  }, []);
 
   // Auto-play countdown effect
   useEffect(() => {
@@ -1036,7 +1074,10 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
           if (uid) upsertCompletion(uid, lesson.videoId).catch(() => {});
           syncCompletedIds();
           // Trigger auto-play for next lesson
-          if (autoPlayRef.current && currentIndex < videoList.length - 1 && !autoPlayTriggeredRef.current) {
+          // Autoplay só avança se a próxima já estiver liberada (não "em breve").
+          // Concluir a atual já libera a sequência; resta barrar aula agendada.
+          if (autoPlayRef.current && currentIndex < videoList.length - 1 && !autoPlayTriggeredRef.current
+              && !isComingSoon(videoList[currentIndex + 1])) {
             autoPlayTriggeredRef.current = true;
             setAutoPlayPending(true);
           }
@@ -1135,6 +1176,25 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   const showToast = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'info') => {
     setToastState({ message, tone });
   }, []);
+
+  // Navega para uma aula respeitando o drip. Se estiver travada, avisa em vez de
+  // "chutar" o aluno para a tela de módulos (o guard de CursoStreamer faria isso).
+  const goToIndex = useCallback((target: number, opts?: { closeSidebar?: boolean; scrollTop?: boolean }) => {
+    if (target < 0 || target >= videoList.length) return;
+    const lesson = videoList[target];
+    if (!canAccessLesson(lesson)) {
+      showToast(
+        gateOfLesson(lesson) === 'coming_soon'
+          ? 'Essa aula ainda não foi liberada.'
+          : 'Conclua a aula anterior para liberar esta.',
+        'info',
+      );
+      return;
+    }
+    setCurrentIndex(target);
+    if (opts?.closeSidebar) setMobileSidebarOpen(false);
+    if (opts?.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [videoList, canAccessLesson, gateOfLesson, showToast]);
 
   // ── Rastreia última aula aberta (para "Retomar aula" em plataforma.tsx) ───
   // Salva o videoId da aula atual SEMPRE que ela muda, independente de assistir.
@@ -1463,8 +1523,11 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
 
   const currentLessonKey = useMemo(() => currentVideo?.videoId || '', [currentVideo?.videoId]);
 
-  const handleNext = () => { if (currentIndex < videoList.length - 1) setCurrentIndex(currentIndex + 1); };
+  const handleNext = () => goToIndex(currentIndex + 1);
   const handlePrevious = () => { if (currentIndex > 0) setCurrentIndex(currentIndex - 1); };
+  keyNavRef.current = { next: handleNext, prev: handlePrevious };
+  // Próxima acessível? (controla o estado do botão "Próxima")
+  const hasAccessibleNext = currentIndex < videoList.length - 1 && canAccessLesson(videoList[currentIndex + 1]);
 
   // ── Vimeo player effect ───────────────────────────────────────────────────
   useEffect(() => {
@@ -1502,7 +1565,8 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
         }).catch(() => {});
 
         const stored = getStoredProgress(lesson);
-        let pendingResume = stored?.watchedSeconds || 0;
+        // Aula concluída reabre do início (rever) — não retoma perto do fim.
+        let pendingResume = isLessonDone(lesson) ? 0 : (stored?.watchedSeconds || 0);
         // Só persiste progresso durante playback REAL. Evita que apenas ABRIR a
         // aula (que restaura a posição salva e dispara 'loaded'/'seeked') recrie
         // progresso "fantasma" no "Continuar Assistindo" e, quando a posição é
@@ -1612,7 +1676,9 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
         if (!iframe) return;
         cleanupYouTubePlayer(false);
         const stored = getStoredProgress(lesson);
-        let pendingResume = stored?.watchedSeconds || 0;
+        // Aula concluída reabre do início (rever) — não retoma perto do fim.
+        const startedDone = isLessonDone(lesson);
+        let pendingResume = startedDone ? 0 : (stored?.watchedSeconds || 0);
 
         const player = new window.YT.Player(iframe, {
           events: {
@@ -1620,7 +1686,9 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
               if (cancelled) return;
               markPlayerReady();
               const duration = Number(event?.target?.getDuration?.() || stored?.durationSeconds || 0);
-              if (duration > 0) {
+              if (startedDone) {
+                setUiProgress((prev) => ({ watchedSeconds: 0, durationSeconds: duration > 0 ? duration : prev.durationSeconds }));
+              } else if (duration > 0) {
                 if ((stored?.watchedSeconds || 0) > 0) {
                   persistProgressRef.current?.(stored?.watchedSeconds || 0, duration);
                 } else {
@@ -1901,9 +1969,14 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                     {currentIndex < videoList.length - 1 && (
                       <button
                         onClick={handleNext}
-                        className="px-3 sm:px-4 py-2.5 sm:py-1.5 text-xs sm:text-sm text-slate hover:text-slate-white bg-navy-lighter rounded-lg border border-transparent hover:border-slate/20 transition-all min-h-[44px] sm:min-h-0 whitespace-nowrap"
+                        title={hasAccessibleNext ? undefined : 'Conclua esta aula para liberar a próxima'}
+                        className={`px-3 sm:px-4 py-2.5 sm:py-1.5 text-xs sm:text-sm rounded-lg border transition-all min-h-[44px] sm:min-h-0 whitespace-nowrap ${
+                          hasAccessibleNext
+                            ? 'text-slate hover:text-slate-white bg-navy-lighter border-transparent hover:border-slate/20'
+                            : 'text-slate/50 bg-navy-lighter/50 border-transparent cursor-default'
+                        }`}
                       >
-                        Próxima →
+                        {hasAccessibleNext ? 'Próxima →' : '🔒 Próxima'}
                       </button>
                     )}
                   </div>
@@ -2009,7 +2082,9 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                               if (!itemKey) return null;
                               const isActive = globalIndex === currentIndex;
                               const isCompleted = completedIds.has(itemKey);
-                              const isItemLocked = video.status === 'scheduled' && !!video.releaseAt && new Date(video.releaseAt) > new Date();
+                              // Trava = "em breve" (agendada) OU drip de sequência; admin fura.
+                              const gate = gateOfLesson(video);
+                              const isItemLocked = !isAdmin && gate !== 'available';
                               const stored = getStoredProgress(video);
                               const durationSeconds =
                                 (stored?.durationSeconds && stored.durationSeconds > 0 ? stored.durationSeconds : 0) ||
@@ -2025,18 +2100,17 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                               return (
                                 <li
                                   key={`m-${itemKey}`}
-                                  onClick={() => {
-                                    setCurrentIndex(globalIndex);
-                                    // Em mobile, recolhe o painel para que o player volte ao topo.
-                                    setMobileSidebarOpen(false);
-                                    // Sobe a página para que o aluno veja o player atualizado.
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }}
-                                  title={video.title}
-                                  className={`flex gap-2.5 p-2 rounded-lg cursor-pointer transition-all ${
+                                  onClick={() => goToIndex(globalIndex, { closeSidebar: true, scrollTop: true })}
+                                  title={isItemLocked ? (gate === 'coming_soon' ? 'Em breve' : 'Conclua a aula anterior') : video.title}
+                                  aria-disabled={isItemLocked}
+                                  className={`flex gap-2.5 p-2 rounded-lg transition-all ${
+                                    isItemLocked ? 'cursor-default' : 'cursor-pointer'
+                                  } ${
                                     isActive
                                       ? 'bg-navy-lighter border-l-2 border-mint pl-[6px]'
-                                      : 'hover:bg-navy-lighter/60 border-l-2 border-transparent'
+                                      : isItemLocked
+                                        ? 'border-l-2 border-transparent opacity-60'
+                                        : 'hover:bg-navy-lighter/60 border-l-2 border-transparent'
                                   }`}
                                 >
                                   <div className="relative flex-shrink-0">
@@ -2097,10 +2171,11 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                           setMobileSidebarOpen(false);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        disabled={currentIndex >= videoList.length - 1}
+                        disabled={!hasAccessibleNext}
+                        title={hasAccessibleNext ? undefined : 'Conclua a aula atual para liberar a próxima'}
                         className="w-full py-2 text-sm font-medium text-mint rounded-lg border border-mint/30 hover:bg-mint/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        Próxima aula →
+                        {currentIndex >= videoList.length - 1 ? 'Última aula' : hasAccessibleNext ? 'Próxima aula →' : '🔒 Conclua esta aula'}
                       </button>
                     </div>
                   </div>
@@ -2195,7 +2270,8 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                             if (!itemKey) return null;
                             const isActive = globalIndex === currentIndex;
                             const isCompleted = completedIds.has(itemKey);
-                            const isItemLocked = video.status === 'scheduled' && !!video.releaseAt && new Date(video.releaseAt) > new Date();
+                            const gate = gateOfLesson(video);
+                            const isItemLocked = !isAdmin && gate !== 'available';
                             const stored = getStoredProgress(video);
                             const durationSeconds =
                               (stored?.durationSeconds && stored.durationSeconds > 0 ? stored.durationSeconds : 0) ||
@@ -2210,12 +2286,17 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                             return (
                               <li
                                 key={itemKey}
-                                onClick={() => setCurrentIndex(globalIndex)}
-                                title={video.title}
-                                className={`flex gap-2.5 p-2 rounded-lg cursor-pointer transition-all ${
+                                onClick={() => goToIndex(globalIndex, { scrollTop: true })}
+                                title={isItemLocked ? (gate === 'coming_soon' ? 'Em breve' : 'Conclua a aula anterior') : video.title}
+                                aria-disabled={isItemLocked}
+                                className={`flex gap-2.5 p-2 rounded-lg transition-all ${
+                                  isItemLocked ? 'cursor-default' : 'cursor-pointer'
+                                } ${
                                   isActive
                                     ? 'bg-navy-lighter border-l-2 border-mint pl-[6px]'
-                                    : 'hover:bg-navy-lighter/60 border-l-2 border-transparent'
+                                    : isItemLocked
+                                      ? 'border-l-2 border-transparent opacity-60'
+                                      : 'hover:bg-navy-lighter/60 border-l-2 border-transparent'
                                 }`}
                               >
                                 <div className="relative flex-shrink-0">
@@ -2273,10 +2354,11 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                   <div className="p-3 border-t border-slate/10 flex-shrink-0">
                     <button
                       onClick={handleNext}
-                      disabled={currentIndex >= videoList.length - 1}
+                      disabled={!hasAccessibleNext}
+                      title={hasAccessibleNext ? undefined : 'Conclua a aula atual para liberar a próxima'}
                       className="w-full py-2 text-sm font-medium text-mint rounded-lg border border-mint/30 hover:bg-mint/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      Próxima aula →
+                      {currentIndex >= videoList.length - 1 ? 'Última aula' : hasAccessibleNext ? 'Próxima aula →' : '🔒 Conclua esta aula'}
                     </button>
                   </div>
                 </div>
