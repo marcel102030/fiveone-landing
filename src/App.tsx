@@ -86,6 +86,7 @@ const CursoApologetica = lazy(() => import("./features/institucional/pages/Curso
 const CursoVivaSeuChamado = lazy(() => import("./features/institucional/pages/CursoVivaSeuChamado"));
 const LpApologetica = lazy(() => import("./features/institucional/pages/LpApologetica"));
 const Links = lazy(() => import("./features/institucional/pages/Links"));
+const MeuPdf = lazy(() => import("./features/institucional/pages/MeuPdf"));
 
 function RedirectWithQuery({ to }: { to: string }) {
   const { search } = useLocation();
@@ -305,6 +306,7 @@ function AppContent() {
             <Route path="/relatorio/:slug" element={<ChurchReport />} />
             <Route path="/r/:slug" element={<ChurchReport />} />
             <Route path="/resultado/:token" element={<QuizResult />} />
+            <Route path="/meu-pdf" element={<MeuPdf />} />
             <Route path="/cadastrar-igreja" element={<ChurchCreateInvite />} />
             <Route path="/copiar" element={<CopyLink />} />
             <Route

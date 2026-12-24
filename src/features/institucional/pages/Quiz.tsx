@@ -22,6 +22,7 @@ import { generateMinisterialPdf } from "../../../shared/utils/pdfGenerators/mini
 import { confettiBurst } from "../utils/quizFx";
 import { makeQrDataUrl } from "../utils/qr";
 import { focusStore } from "../../../shared/state/focusMode";
+import { PDF_PAID, PDF_PRICE, pdfCheckoutUrl } from "../data/quizPdf";
 
 // Instagram do Marcelo (perfil principal a converter)
 const IG_HANDLE = "marcelojunior.fiveone";
@@ -94,6 +95,8 @@ async function sendResultsEmail(
     pdfBase64?: string;
     filename?: string;
     pdfs?: Array<{ filename: string; base64: string }>;
+    // Modo pago: só notifica a Five One do novo lead (não manda e-mail ao cliente).
+    notifyOnly?: boolean;
   }
 ) {
   try {
@@ -105,6 +108,7 @@ async function sendResultsEmail(
         email: payload.email,
         phone: payload.phone,
         scores: payload.scores,
+        ...(payload.notifyOnly ? { notifyOnly: true } : {}),
         ...(payload.pdfs && payload.pdfs.length > 0
           ? { pdfs: payload.pdfs }
           : payload.pdfBase64 && payload.filename
@@ -506,6 +510,10 @@ const Quiz = () => {
 
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [, setResultToken] = useState<string | null>(null);
+  const resultTokenRef = useRef<string | null>(null);
+  // Modo pago do PDF: guarda o PDF gerado p/ enviar ao servidor no "Desbloquear".
+  const pdfDataRef = useRef<{ base64: string; filename: string } | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const quizStartedAtRef = useRef<number>(0);
   const questionStartedAtRef = useRef<number>(0);
@@ -885,6 +893,65 @@ const Quiz = () => {
       console.error('Erro ao gerar PDF:', err);
     } finally {
       setIsGeneratingPDF(false);
+    }
+  };
+
+  // Modo pago: guarda o PDF no servidor e manda a pessoa pro checkout da Hotmart.
+  // Depois de pagar, ela volta pra /meu-pdf e baixa (e recebe no e-mail).
+  const handleUnlockPDF = async () => {
+    try {
+      setUnlocking(true);
+      const token = resultTokenRef.current;
+      if (!token) {
+        alert('Estamos finalizando o seu resultado — tente de novo em alguns segundos.');
+        setUnlocking(false);
+        return;
+      }
+
+      // Garante o PDF gerado (regenera se, por acaso, não estiver em memória).
+      let pdfData = pdfDataRef.current;
+      if (!pdfData) {
+        const totalScore = Object.values(categoryScores).reduce((s, v) => s + v, 0);
+        if (totalScore > 0) {
+          const scoresByDom: Record<string, number> = {};
+          Object.entries(categoryScores).forEach(([k, v]) => {
+            scoresByDom[k] = (Number(v) / totalScore) * 100;
+          });
+          const hoje = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+          const igQr = await makeQrDataUrl(IG_URL);
+          const { base64, filename } = await generateMinisterialPdf(userInfo.name, hoje, scoresByDom, false, igQr ?? undefined);
+          pdfData = { base64, filename };
+          pdfDataRef.current = pdfData;
+        }
+      }
+
+      // Guarda o PDF no servidor (fica pronto pra entrega assim que a compra cair).
+      if (pdfData) {
+        const scoresForEmail = computeScoresForEmail(categoryScores);
+        await fetch('/api/quiz-pdf-store', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            result_token: token,
+            name: userInfo.name,
+            email: userInfo.email,
+            phone: userInfo.phone,
+            scores: scoresForEmail,
+            base64: pdfData.base64,
+            filename: pdfData.filename,
+          }),
+        }).catch(() => { /* não bloqueia o checkout */ });
+      }
+
+      // Lembra o token pra /meu-pdf liberar o download depois do pagamento.
+      try { localStorage.setItem('fiveone_pdf_token', token); } catch { /* ignore */ }
+      if (typeof gtag === 'function') gtag('event', 'pdf_unlock_click', { event_category: 'quiz', event_label: 'pdf_12_90' });
+
+      window.location.href = pdfCheckoutUrl(userInfo.email, token);
+    } catch (err) {
+      console.error('Erro ao desbloquear PDF:', err);
+      // Mesmo com erro ao guardar, manda pro checkout (o webhook ainda casa por e-mail).
+      window.location.href = pdfCheckoutUrl(userInfo.email, resultTokenRef.current || '');
     }
   };
 
@@ -1281,13 +1348,29 @@ const Quiz = () => {
                         );
 
                         const scoresForEmail = computeScoresForEmail(categoryScores);
-                        void sendResultsEmail({
-                          name: userInfo.name,
-                          email: userInfo.email,
-                          phone: userInfo.phone,
-                          scores: scoresForEmail,
-                          pdfs: [{ filename, base64 }],
-                        });
+                        // Guarda o PDF p/ o "Desbloquear" (modo pago) usar sem regerar.
+                        pdfDataRef.current = { base64, filename };
+
+                        if (PDF_PAID) {
+                          // Modo pago: NÃO manda o PDF ao cliente agora — só notifica a
+                          // Five One do novo lead. O cliente recebe o PDF após comprar.
+                          void sendResultsEmail({
+                            name: userInfo.name,
+                            email: userInfo.email,
+                            phone: userInfo.phone,
+                            scores: scoresForEmail,
+                            notifyOnly: true,
+                          });
+                        } else {
+                          // Modo grátis (hoje): resultado + PDF em anexo pra todo mundo.
+                          void sendResultsEmail({
+                            name: userInfo.name,
+                            email: userInfo.email,
+                            phone: userInfo.phone,
+                            scores: scoresForEmail,
+                            pdfs: [{ filename, base64 }],
+                          });
+                        }
                       } catch (err) {
                         console.error("Falha ao gerar/enviar PDF(s):", err);
                       }
@@ -1336,6 +1419,7 @@ const Quiz = () => {
                         });
 
                         if (result.ok && result.result_token) {
+                          resultTokenRef.current = result.result_token;
                           setResultToken(result.result_token);
                         }
                       } catch (e) {
@@ -1658,13 +1742,29 @@ const Quiz = () => {
             <p className="result-cta-text">
               O PDF traz o aprofundamento do seu dom, o comparativo dos 5 e um plano de 30 dias — guarde e compartilhe.
             </p>
-            <button
-              onClick={handleDownloadPDF}
-              className="start-button pdf-big-btn"
-              aria-label="Baixar resultado em PDF"
-            >
-              📄 Baixar Resultado em PDF
-            </button>
+            {PDF_PAID ? (
+              <>
+                <button
+                  onClick={handleUnlockPDF}
+                  disabled={unlocking}
+                  className="start-button pdf-big-btn"
+                  aria-label={`Desbloquear o PDF completo por ${PDF_PRICE}`}
+                >
+                  {unlocking ? 'Abrindo o checkout…' : `🔓 Desbloquear meu PDF — ${PDF_PRICE}`}
+                </button>
+                <p className="result-cta-text" style={{ marginTop: 10, fontSize: '0.82rem', opacity: 0.85 }}>
+                  Pagamento seguro pela Hotmart. Assim que confirmar, o PDF libera na hora e também vai pro seu e-mail.
+                </p>
+              </>
+            ) : (
+              <button
+                onClick={handleDownloadPDF}
+                className="start-button pdf-big-btn"
+                aria-label="Baixar resultado em PDF"
+              >
+                📄 Baixar Resultado em PDF
+              </button>
+            )}
           </div>
 
           {/* Próximos passos: produtos (curso e livro em lista de espera; mentoria ativa) */}

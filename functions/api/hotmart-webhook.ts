@@ -12,6 +12,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { buildWelcomeEmail } from './_welcomeEmail';
+import { sendResultEmail, type ScoreItem } from './_quizEmail';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -55,6 +56,11 @@ type Env = {
   RESEND_FROM_ALUNO?: string;
   RESEND_REPLY_TO_ALUNO?: string;
   SITE_URL?: string;
+  // PDF pago do Teste dos 5 Ministérios: ids/códigos de produto Hotmart desse
+  // produto avulso, separados por vírgula. Vazio => recurso desligado.
+  HOTMART_PDF_PRODUCT_IDS?: string;
+  RESEND_FROM?: string;
+  RESEND_REPLY_TO?: string;
 };
 
 type HotmartBuyer = {
@@ -158,6 +164,18 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
     // productUuid é a PK interna de platform_product — é ela que vai em
     // platform_purchase.product_id (FK), NÃO o productId da Hotmart.
     const offerCode = (purchase?.offer?.code || '').trim();
+
+    // ── PDF pago do Teste dos 5 Ministérios (produto avulso, NÃO é curso) ───
+    // Identificado por id/código configurado em HOTMART_PDF_PRODUCT_IDS.
+    // Enquanto essa env estiver vazia, o recurso fica desligado (nada muda).
+    const pdfIds = (env.HOTMART_PDF_PRODUCT_IDS || '')
+      .split(',').map((s) => s.trim()).filter(Boolean);
+    const isPdfProduct = pdfIds.length > 0 &&
+      (pdfIds.includes(productId) || (offerCode && pdfIds.includes(offerCode)));
+    if (isPdfProduct) {
+      return await handleQuizPdfPurchase({ admin, env, payload, event, email, transaction });
+    }
+
     let courseId: string | null = null;
     let productUuid: string | null = null;
     let matchedExact = false;
@@ -322,6 +340,91 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
     );
   }
 };
+
+/**
+ * Compra aprovada do PDF do Teste dos 5 Ministérios.
+ * Acha o registro em quiz_pdf (por token do resultado, via tracking src; senão
+ * pelo e-mail do comprador), marca como pago e envia o PDF por e-mail.
+ */
+async function handleQuizPdfPurchase(args: {
+  admin: any;
+  env: Env;
+  payload: HotmartPayload;
+  event: string;
+  email: string;
+  transaction: string | null;
+}): Promise<Response> {
+  const { admin, env, payload, event, email, transaction } = args;
+
+  if (event !== 'PURCHASE_APPROVED' && event !== 'PURCHASE_COMPLETE') {
+    return new Response(JSON.stringify({ ok: true, pdf: true, skipped: true, event }), {
+      status: 200, headers: { 'content-type': 'application/json', ...CORS },
+    });
+  }
+
+  // Token do resultado passado no checkout (src/sck).
+  const purchaseAny = (payload.data?.purchase ?? {}) as any;
+  const token = String(
+    purchaseAny?.tracking?.source || purchaseAny?.sck || purchaseAny?.tracking?.sck || ''
+  ).trim();
+
+  // 1) acha o registro: por token (preferido) ou pelo e-mail do comprador.
+  let row: any = null;
+  if (token) {
+    const { data } = await admin.from('quiz_pdf').select('*').eq('result_token', token).maybeSingle();
+    row = data;
+  }
+  if (!row && email) {
+    const { data } = await admin
+      .from('quiz_pdf').select('*')
+      .ilike('person_email', email)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    row = data && data.length ? data[0] : null;
+  }
+
+  if (!row) {
+    // Comprou mas não achamos o teste (e-mail diferente, sem token) — registra e sai.
+    return new Response(JSON.stringify({ ok: true, pdf: true, matched: false, email }), {
+      status: 200, headers: { 'content-type': 'application/json', ...CORS },
+    });
+  }
+
+  // 2) marca como pago (idempotente).
+  await admin.from('quiz_pdf').update({
+    paid: true,
+    paid_at: new Date().toISOString(),
+    hotmart_transaction: transaction,
+    updated_at: new Date().toISOString(),
+  }).eq('result_token', row.result_token);
+
+  // 3) envia o PDF por e-mail (só se ainda não enviou e temos o arquivo).
+  let emailed = false;
+  const to = (row.person_email || email || '').trim();
+  if (!row.emailed_at && env.RESEND_API_KEY && to && row.pdf_base64) {
+    try {
+      const scores = (Array.isArray(row.scores_json) ? row.scores_json : []) as ScoreItem[];
+      const resp = await sendResultEmail(
+        { RESEND_API_KEY: env.RESEND_API_KEY as string, RESEND_FROM: env.RESEND_FROM, RESEND_REPLY_TO: env.RESEND_REPLY_TO },
+        {
+        name: row.person_name || 'amigo(a)',
+        email: to,
+        scores,
+        attachments: [{ filename: row.pdf_filename || 'Perfil_Ministerial.pdf', content: row.pdf_base64 }],
+      });
+      emailed = resp.ok;
+      if (emailed) {
+        await admin.from('quiz_pdf').update({ emailed_at: new Date().toISOString() }).eq('result_token', row.result_token);
+      }
+    } catch (e) {
+      console.error('quiz-pdf email error:', e);
+    }
+  }
+
+  return new Response(JSON.stringify({ ok: true, pdf: true, matched: true, emailed }), {
+    status: 200, headers: { 'content-type': 'application/json', ...CORS },
+  });
+}
 
 function resolveFormation(payload: HotmartPayload, env: Env): string {
   const defaultFormation = (env.HOTMART_DEFAULT_FORMATION || 'MESTRE').toUpperCase();
