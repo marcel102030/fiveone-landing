@@ -15,7 +15,7 @@ import { ConfirmModal } from '../../../shared/components/ui'
 import { useAuth } from '../../../shared/contexts/AuthContext'
 import { getEnrollments } from '../services/userAccount'
 import { fetchEntryStage } from '../services/entryStage'
-import { computeStageGates, isJornadaCourse, makeIsStageCompleted, stageGateLabel, StageGate } from '../services/stageGating'
+import { computeStageGates, isJornadaCourse, isStageHidden, makeIsStageCompleted, stageCourseId, stageGateLabel, StageGate } from '../services/stageGating'
 import { useStudentProgress, recoverLocalProgress } from '../hooks/useStudentProgress'
 // useEffectBlog/useStateBlog removidos: card Para Ler agora usa imagem fixa
 import apologeticaCover from '../../institucional/assets/images/capa_curso_apologetica.jpg'
@@ -324,8 +324,13 @@ const PaginaInicial = () => {
   const totalLessons = allLessons.length
   const progressPercent = totalLessons > 0 ? Math.min(100, Math.round((totalCompleted / totalLessons) * 100)) : 0
 
-  // Curso padrão para navegação (primeiro matriculado)
-  const primaryCourseId = enrolledCourseIds[0] || null
+  // Curso padrão para navegação. Na Jornada, é a ETAPA ATUAL do aluno (a do teste),
+  // não um curso qualquer — assim o hero/CTA não apontam para uma etapa oculta.
+  const primaryCourseId = useMemo(() => {
+    const entryCourse = stageCourseId(entryStage ?? 1)
+    if (entryCourse && enrolledCourseIds.includes(entryCourse)) return entryCourse
+    return enrolledCourseIds[0] || null
+  }, [enrolledCourseIds, entryStage])
 
   // ── Navegar para aula ─────────────────────────────────────────────────────
   const goToLesson = useCallback((video: any) => {
@@ -424,19 +429,43 @@ const PaginaInicial = () => {
     })),
   [enrolledCourseIds, platformContent.ministries])
 
+  // Gate de etapa de cada curso da Jornada (available / locked_sequence / locked_until_end).
+  const gateOf = (id: string): StageGate => (isJornadaCourse(id) ? (stageGates.get(id) ?? 'available') : 'available')
+
+  // Cursos VISÍVEIS na home: oculta as etapas anteriores à inicial (locked_until_end)
+  // — elas só reaparecem quando a Jornada é concluída (aí o gate vira 'available').
+  const visibleCourses = useMemo(
+    () => enrolledCourses.filter(c => !isStageHidden(gateOf(c.id))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enrolledCourses, stageGates],
+  )
+
+  // Layout do grid de cursos: nº de colunas pela quantidade visível, pra não
+  // sobrar card órfão. 2→2, 3→3, 4→4 (linha única), 5→3 (3+2). maxWidth evita
+  // cards esticados quando há poucos. Mobile 1 col, tablet 2 (classes fixas abaixo).
+  const coursesGrid = useMemo(() => {
+    const n = visibleCourses.length
+    const cols = n === 5 ? 3 : Math.min(Math.max(n, 2), 4)
+    const colClass = cols === 2 ? 'lg:grid-cols-2' : cols === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+    return { colClass, maxWidth: cols * 340 + (cols - 1) * 24 }
+  }, [visibleCourses.length])
+
   // enrolledCourses já calculado acima — courseStats removido (multi-curso futuro)
 
   // Capa do curso principal — enriquece o hero (accent de fundo + thumbnail do CTA)
+  const mainCourse = useMemo(
+    () => enrolledCourses.find(c => c.id === primaryCourseId) || enrolledCourses[0] || null,
+    [enrolledCourses, primaryCourseId],
+  )
   const heroCover = useMemo(() => {
-    const first = enrolledCourses[0]
-    if (!first) return null
-    const m = first.ministry
+    if (!mainCourse) return null
+    const m = mainCourse.ministry
     const banner = m?.banner
     const dataUrlSafe = banner?.dataUrl && banner.dataUrl.length < 200_000 ? banner.dataUrl : null
-    const label = m?.name || first.id
-    const localCover = LOCAL_COURSE_COVERS.find((c) => c.match.test(label) || c.match.test(first.id))?.src || null
+    const label = m?.name || mainCourse.id
+    const localCover = LOCAL_COURSE_COVERS.find((c) => c.match.test(label) || c.match.test(mainCourse.id))?.src || null
     return banner?.url || dataUrlSafe || localCover || null
-  }, [enrolledCourses])
+  }, [mainCourse])
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -530,9 +559,9 @@ const PaginaInicial = () => {
                       : `${totalCompleted} de ${totalLessons} aulas concluídas.`}
                   </p>
                   {/* Nome do curso que está estudando */}
-                  {enrolledCourses.length > 0 && (
+                  {mainCourse && (
                     <p className="text-2xs text-mint/70 mt-1.5 uppercase tracking-wider font-semibold">
-                      {enrolledCourses[0].ministry?.name || 'Apologética'}
+                      {mainCourse.ministry?.name || 'Jornada Cristã'}
                     </p>
                   )}
                 </div>
@@ -839,9 +868,9 @@ const PaginaInicial = () => {
                 <p className="text-slate text-sm">Você ainda não está matriculado em nenhum curso.</p>
                 <p className="text-slate/60 text-xs mt-1">Entre em contato com o administrador para solicitar acesso.</p>
               </div>
-            ) : enrolledCourses.length === 1 ? (
+            ) : visibleCourses.length === 1 ? (
               (() => {
-                const { id, ministry } = enrolledCourses[0]
+                const { id, ministry } = visibleCourses[0]
                 const label = ministry?.name || id
                 const tagline = ministry?.tagline
                 const banner = ministry?.banner
@@ -886,8 +915,11 @@ const PaginaInicial = () => {
                 )
               })()
             ) : (
-              <div className="grid gap-5 lg:gap-6 items-stretch grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                {enrolledCourses.map(({ id, ministry }) => {
+              <div
+                className={`grid gap-5 lg:gap-6 items-stretch mx-auto grid-cols-1 sm:grid-cols-2 ${coursesGrid.colClass}`}
+                style={{ maxWidth: coursesGrid.maxWidth }}
+              >
+                {visibleCourses.map(({ id, ministry }) => {
                   const label = ministry?.name || id
                   const gradient = ministry?.gradient || 'linear-gradient(135deg, #0f172a, #0369a1)'
                   // Prioriza URL pública (Storage). Aceita dataUrl apenas se for pequeno

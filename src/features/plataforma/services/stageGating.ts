@@ -66,3 +66,12 @@ export function stageGateLabel(gate: StageGate): string {
     default: return '';
   }
 }
+
+/**
+ * Etapas ANTERIORES à inicial ficam ocultas (não aparecem na home) até a Jornada
+ * ser concluída — aí todas reaparecem desbloqueadas. As próximas (ainda não
+ * liberadas) continuam visíveis, porém travadas.
+ */
+export function isStageHidden(gate: StageGate): boolean {
+  return gate === 'locked_until_end';
+}

@@ -35,9 +35,11 @@ export function useCourseAccess(courseId: string): CourseAccess {
     let cancelled = false;
     const uid = getCurrentUserId() || authEmail || profile?.email || null;
 
-    if (isAdmin) { setAccess({ status: 'ok' }); return; }
+    // Cursos fora da Jornada: sem trava.
     if (!isJornadaCourse(courseId)) { setAccess({ status: 'ok' }); return; }
-    if (!uid) { setAccess({ status: 'not_bought' }); return; }
+    // Admin não precisa ter comprado, MAS ainda vê o drip de etapas (pra testar
+    // a experiência real do aluno). Sem usuário e sem ser admin → "compre".
+    if (!uid) { setAccess(isAdmin ? { status: 'ok' } : { status: 'not_bought' }); return; }
 
     setAccess({ status: 'loading' });
     Promise.all([
@@ -47,8 +49,9 @@ export function useCourseAccess(courseId: string): CourseAccess {
     ]).then(([enrolled, entryStage, completedList]) => {
       if (cancelled) return;
       // "Comprou a Jornada" = matriculado em pelo menos um curso da Jornada.
+      // Admin pula essa checagem (mas não a trava de etapa abaixo).
       const ownsJornada = enrolled.some((id) => isJornadaCourse(id));
-      if (!ownsJornada) { setAccess({ status: 'not_bought' }); return; }
+      if (!ownsJornada && !isAdmin) { setAccess({ status: 'not_bought' }); return; }
       const completed = new Set(completedList);
       const gates = computeStageGates(entryStage, makeIsStageCompleted(completed));
       const gate = gates.get(courseId) ?? 'available';
