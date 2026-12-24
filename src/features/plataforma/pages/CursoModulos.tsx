@@ -303,9 +303,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
               <div className="flex flex-wrap gap-2.5 mt-5">
                 {[
                   `${modules.length} ${modules.length === 1 ? 'módulo' : 'módulos'}`,
-                  `${courseStats.total} aulas`,
-                  'Certificado',
-                  'Acesso por 1 ano',
+                  `${courseStats.total} ${courseStats.total === 1 ? 'aula' : 'aulas'}`,
                 ].map((chip) => (
                   <span key={chip} className="text-[12px] font-medium text-slate-light bg-navy/60 border border-white/10 rounded-lg px-3 py-1.5">
                     {chip}
@@ -358,24 +356,6 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                     </span>
                   </button>
                 )}
-              </div>
-
-              {/* Este curso inclui */}
-              <div className="bg-navy-light rounded-2xl border border-white/10 p-5">
-                <h3 className="text-sm font-semibold text-slate-white mb-3">Este curso inclui</h3>
-                <ul className="space-y-2.5">
-                  {[
-                    'Certificado de conclusão',
-                    'Acesso por 1 ano',
-                    'Assista no celular ou computador',
-                    'No seu ritmo, quando quiser',
-                  ].map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-[13px] text-slate-light">
-                      <span className="text-mint shrink-0"><CheckIcon /></span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
               </div>
             </aside>
 
