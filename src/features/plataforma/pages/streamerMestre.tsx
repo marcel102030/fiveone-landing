@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import ReactionBar from '../components/Streamer/ReactionBar';
 import CommentSection from '../components/Streamer/CommentSection';
 import NotesPanel from '../components/Streamer/NotesPanel';
 import Header from './Header';
@@ -18,7 +17,6 @@ import { LessonRef, listLessons, MinistryKey, subscribePlatformContent } from '.
 import SubjectDropdown, { SubjectOption } from '../components/SubjectDropdown/SubjectDropdown';
 import { openStoredFile } from '../../../shared/utils/storedFile';
 import { ConfirmModal } from '../../../shared/components/ui';
-import { isFavorite, toggleFavorite } from '../services/favorites';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 
 // ── Utility: slugify ────────────────────────────────────────────────────────
@@ -535,10 +533,6 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   // pendingSeekRef guarda o tempo para fazer seek assim que o player estiver pronto.
   const pendingSeekRef = useRef<number>(0);
 
-  // ── Favorites ─────────────────────────────────────────────────────────────
-  const [isFav, setIsFav] = useState(false);
-  const [isFavLoading, setIsFavLoading] = useState(false);
-
   // ── Auto-play ─────────────────────────────────────────────────────────────
   const [autoPlay, setAutoPlay] = useState(() => {
     try { return localStorage.getItem('fiveone_autoplay') === '1'; } catch { return false; }
@@ -808,11 +802,6 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentVideo?.videoId, email]);
 
-  // Load favorite state when video changes
-  useEffect(() => {
-    if (!email || !currentVideo?.videoId) { setIsFav(false); return; }
-    isFavorite(email, currentVideo.videoId).then(setIsFav).catch(() => setIsFav(false));
-  }, [email, currentVideo?.videoId]);
 
   // Keyboard navigation (ArrowLeft/ArrowRight)
   useEffect(() => {
@@ -1254,19 +1243,6 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
     } catch { /* ignore */ }
   }, [currentVideo?.sourceType]);
 
-  const handleFavoriteToggle = async () => {
-    if (!email || !currentVideo?.videoId || isFavLoading) return;
-    const prev = isFav;
-    setIsFav(!prev);
-    setIsFavLoading(true);
-    try {
-      await toggleFavorite(email, currentVideo.videoId, prev);
-    } catch {
-      setIsFav(prev);
-    } finally {
-      setIsFavLoading(false);
-    }
-  };
 
   const resolveLessonAssets = useCallback((lesson: LessonRef) => {
     const bannerContinue = lesson.bannerContinue;
@@ -1780,11 +1756,12 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
 
                 {/* Title + subject */}
                 <h2 className="text-xl font-bold text-slate-white mt-4 leading-snug">{currentVideo.title}</h2>
-                {(currentVideo.subjectName || currentVideo.instructor) && (
-                  <p className="text-sm text-slate mt-1">
-                    {[currentVideo.subjectName, currentVideo.instructor].filter(Boolean).join(' • ')}
-                  </p>
-                )}
+                {(() => {
+                  // Esconde valores placeholder ("A definir") e vazios.
+                  const real = (s?: string | null) => !!s && !!s.trim() && !/^a\s+definir$/i.test(s.trim());
+                  const parts = [currentVideo.subjectName, currentVideo.instructor].filter(real);
+                  return parts.length ? <p className="text-sm text-slate mt-1">{parts.join(' • ')}</p> : null;
+                })()}
 
                 {/* Video container */}
                 <div
@@ -1905,28 +1882,6 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                   role="toolbar"
                   aria-label="Controles da aula"
                 >
-                  {/* Left: Reactions + Favorite */}
-                  <div className="flex items-center gap-2 order-2 sm:order-1">
-                    <ReactionBar videoId={currentVideo.videoId} />
-                    <button
-                      onClick={handleFavoriteToggle}
-                      disabled={isFavLoading}
-                      aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                      title={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all border disabled:opacity-50 ${
-                        isFav
-                          ? 'bg-red-500/20 text-red-400 border-red-500/40'
-                          : 'bg-navy-lighter text-slate hover:text-slate-white border-transparent hover:border-slate/20'
-                      }`}
-                    >
-                      <svg
-                        className={`w-4 h-4 transition-all ${isFav ? 'fill-red-400 stroke-red-400' : 'fill-none stroke-current'}`}
-                        viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                      >
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                      </svg>
-                    </button>
-                  </div>
 
                   {/* Center: Navigation + Progress */}
                   <div className="flex flex-wrap items-center gap-2 order-1 sm:order-2 w-full sm:w-auto justify-between sm:justify-center min-w-0">
@@ -2107,7 +2062,7 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                                     <p className={`text-xs font-medium truncate leading-snug ${isActive ? 'text-mint' : 'text-slate-white'}`}>
                                       {video.title}
                                     </p>
-                                    {video.subjectName && (
+                                    {video.subjectName && !/^a\s+definir$/i.test(video.subjectName.trim()) && (
                                       <p className="text-xs text-slate truncate mt-0.5">{video.subjectName}</p>
                                     )}
                                     <div className="flex items-center gap-2 mt-1">
@@ -2286,7 +2241,7 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
                                   <p className={`text-xs font-medium truncate leading-snug ${isActive ? 'text-mint' : 'text-slate-white'}`}>
                                     {video.title}
                                   </p>
-                                  {video.subjectName && (
+                                  {video.subjectName && !/^a\s+definir$/i.test(video.subjectName.trim()) && (
                                     <p className="text-xs text-slate truncate mt-0.5">{video.subjectName}</p>
                                   )}
                                   <div className="flex items-center gap-2 mt-1">
