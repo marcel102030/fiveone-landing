@@ -11,7 +11,7 @@
 // Enquanto PDF_CHECKOUT_URL estiver vazio, o PDF continua GRÁTIS (como hoje):
 // baixa na hora e vai no e-mail automático. Nada quebra.
 
-export const PDF_CHECKOUT_URL = ""; // ex.: "https://pay.hotmart.com/XXXXXXXXX"
+export const PDF_CHECKOUT_URL = "https://pay.hotmart.com/U109162313B";
 export const PDF_PRICE = "R$ 12,90";
 
 /** true quando o modo pago está ligado (há link de checkout configurado). */
