@@ -13,6 +13,7 @@ import CourseLockScreen from '../components/CourseLockScreen';
 import CourseAccessScreen from '../components/CourseAccessScreen';
 import { useCourseAccess } from '../hooks/useCourseAccess';
 import { computeLessonGates, LessonGate } from '../services/lessonGating';
+import { JORNADA_STAGES, stageNumberOf } from '../services/stageGating';
 
 type LessonView = LessonRef & { completed: boolean; gate: LessonGate };
 
@@ -212,11 +213,9 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const courseName = ministry?.name || courseId;
   const tagline = ministry?.tagline || '';
   const started = courseStats.done > 0;
-  const courseCover = (() => {
-    const b = ministry?.banner;
-    const dataUrlSafe = b?.dataUrl && b.dataUrl.length < 200_000 ? b.dataUrl : null;
-    return b?.url || dataUrlSafe || null;
-  })();
+  // Posição na Jornada (1..5) para o indicador de etapa. null se não for da Jornada.
+  const stageNumber = stageNumberOf(courseId);
+  const stageTotal = JORNADA_STAGES.length;
 
   // ── Trava de pré-venda: conteúdo só abre na data de lançamento ──────────────
   // Admins passam direto (para revisar antes de abrir ao público).
@@ -283,33 +282,41 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
           </button>
 
           {/* ── Hero do curso ── */}
-          <div className="relative rounded-3xl border border-mint/15 bg-gradient-to-br from-navy-light/80 via-navy-light/40 to-transparent p-6 sm:p-8 mb-7 overflow-hidden">
+          <div className="relative rounded-3xl border border-mint/15 bg-gradient-to-br from-navy-light/80 via-navy-light/40 to-transparent p-6 sm:p-7 mb-7 overflow-hidden">
             <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 bg-mint/10 blur-[80px] rounded-full" />
-            {/* Accent da capa do curso (ou gradiente) à direita, esmaecido para dentro do painel */}
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 sm:block">
-              {courseCover ? (
-                <img src={courseCover} alt="" className="h-full w-full object-cover object-center opacity-[0.25]" />
-              ) : (
-                <div className="h-full w-full opacity-40" style={{ background: ministry?.gradient }} />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-r from-navy-light via-navy-light/60 to-transparent" />
-            </div>
-            <div className="relative">
-              <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-[11px] font-semibold uppercase tracking-wider mb-3">
-                Curso
-              </span>
-              <h1 className="text-3xl sm:text-4xl font-bold text-slate-white tracking-tight">{courseName}</h1>
-              {tagline && <p className="text-sm sm:text-base text-slate mt-2 max-w-2xl">{tagline}</p>}
-              <div className="flex flex-wrap gap-2.5 mt-5">
-                {[
-                  `${modules.length} ${modules.length === 1 ? 'módulo' : 'módulos'}`,
-                  `${courseStats.total} ${courseStats.total === 1 ? 'aula' : 'aulas'}`,
-                ].map((chip) => (
-                  <span key={chip} className="text-[12px] font-medium text-slate-light bg-navy/60 border border-white/10 rounded-lg px-3 py-1.5">
-                    {chip}
-                  </span>
-                ))}
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-[11px] font-semibold uppercase tracking-wider mb-3">
+                  Curso
+                </span>
+                <h1 className="text-3xl sm:text-4xl font-bold text-slate-white tracking-tight">{courseName}</h1>
+                {tagline && <p className="text-sm sm:text-base text-slate mt-2 max-w-2xl">{tagline}</p>}
+                <div className="flex flex-wrap gap-2.5 mt-5">
+                  {[
+                    `${modules.length} ${modules.length === 1 ? 'módulo' : 'módulos'}`,
+                    `${courseStats.total} ${courseStats.total === 1 ? 'aula' : 'aulas'}`,
+                  ].map((chip) => (
+                    <span key={chip} className="text-[12px] font-medium text-slate-light bg-navy/60 border border-white/10 rounded-lg px-3 py-1.5">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
               </div>
+
+              {/* Indicador de etapa da Jornada — legível, com progresso em 5 segmentos */}
+              {stageNumber && (
+                <div className="shrink-0 sm:text-right sm:pl-6">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mint/80">Jornada Cristã</p>
+                  <p className="text-sm font-semibold text-slate-white mt-1">Etapa {stageNumber} de {stageTotal}</p>
+                  <div className="flex gap-1.5 mt-3 sm:justify-end" aria-hidden>
+                    {Array.from({ length: stageTotal }).map((_, i) => {
+                      const n = i + 1;
+                      const cls = n === stageNumber ? 'w-7 bg-mint' : n < stageNumber ? 'w-4 bg-mint/50' : 'w-4 bg-white/15';
+                      return <span key={n} className={`h-1.5 rounded-full transition-all ${cls}`} />;
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -461,7 +468,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                       {m.lessons.some((l) => l.gate === 'available') && (
                         <button
                           onClick={() => resumeModule(m)}
-                          className="w-full mt-1.5 bg-mint text-navy text-[13px] font-semibold py-2.5 rounded-lg hover:bg-mint/90 transition-colors"
+                          className="w-full mt-1.5 border border-mint/30 text-mint text-[13px] font-semibold py-2.5 rounded-lg hover:bg-mint/10 hover:border-mint/50 transition-colors"
                         >
                           {m.completed === 0 ? 'Começar módulo →' : m.completed >= m.total ? 'Revisar módulo →' : 'Continuar módulo →'}
                         </button>
