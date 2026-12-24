@@ -953,22 +953,28 @@ const Quiz = () => {
 
   // Oferta do PDF — reutilizada em vários pontos estratégicos (gate + resultado).
   const renderPdfOffer = (variant: 'gate' | 'result' = 'result') => {
-    const liStyle: React.CSSProperties = { padding: '5px 0', fontSize: '0.92rem', color: '#cfe0ff', lineHeight: 1.4 };
+    const liStyle: React.CSSProperties = { padding: '6px 0', fontSize: '0.93rem', color: '#cfe0ff', lineHeight: 1.45, display: 'flex', gap: 9, alignItems: 'flex-start' };
+    const check: React.CSSProperties = { flexShrink: 0, marginTop: 1 };
     return (
       <div className="result-cta result-cta-pdf">
         <span className="product-tag product-tag-live" style={{ display: 'inline-block', marginBottom: 10 }}>
-          📄 Perfil completo em PDF
+          📄 Perfil Ministerial · PDF personalizado
         </span>
         <h3 className="result-cta-title">
-          {variant === 'gate' ? 'Leve o seu Perfil Ministerial em PDF' : 'Seu Perfil Ministerial completo em PDF'}
+          {variant === 'gate'
+            ? 'Descobrir o seu dom foi só o começo'
+            : 'Transforme o seu resultado em um plano de verdade'}
         </h3>
         <p className="result-cta-text">
-          9 páginas feitas com o seu nome — pra guardar, reler e compartilhar:
+          O teste revelou <strong>qual</strong> é o seu dom. O PDF mostra <strong>o que fazer com ele</strong>:
+          um dossiê completo de 9 páginas que vira o seu guia pra desenvolver o seu ministério — e parar de
+          viver abaixo do seu chamado.
         </p>
-        <ul style={{ listStyle: 'none', padding: 0, margin: '2px auto 18px', textAlign: 'left', display: 'inline-block' }}>
-          <li style={liStyle}>✅ O seu dom principal explicado em profundidade</li>
-          <li style={liStyle}>✅ O comparativo dos 5 ministérios com os seus percentuais</li>
-          <li style={liStyle}>✅ Um plano prático de 30 dias pra viver o seu chamado</li>
+        <ul style={{ listStyle: 'none', padding: 0, margin: '6px auto 16px', textAlign: 'left', maxWidth: 480 }}>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>O seu dom por dentro:</strong> as forças que Deus te deu, as armadilhas a evitar e como você edifica a Igreja.</span></li>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>O mapa dos 5 ministérios:</strong> os seus percentuais e o que o seu equilíbrio revela sobre o seu momento.</span></li>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>Um plano de 30 dias:</strong> passo a passo pra sair da teoria e viver o seu chamado na prática.</span></li>
+          <li style={liStyle}><span style={check}>✅</span><span><strong>Pra guardar e liderar:</strong> releia nos momentos de dúvida e use pra discipular quem anda com você.</span></li>
         </ul>
         {PDF_PAID ? (
           <>
@@ -978,10 +984,13 @@ const Quiz = () => {
               className="start-button pdf-big-btn"
               aria-label={`Desbloquear o PDF completo por ${PDF_PRICE}`}
             >
-              {unlocking ? 'Abrindo o checkout…' : `🔓 Quero meu PDF — ${PDF_PRICE}`}
+              {unlocking ? 'Abrindo o checkout…' : `🔓 Quero o meu PDF agora — ${PDF_PRICE}`}
             </button>
-            <p className="result-cta-text" style={{ marginTop: 10, fontSize: '0.82rem', opacity: 0.85 }}>
-              Entrega na hora + no seu e-mail · pagamento seguro pela Hotmart.
+            <p className="result-cta-text" style={{ marginTop: 11, fontSize: '0.85rem', opacity: 0.92 }}>
+              <strong style={{ color: '#64ffda' }}>Valor de lançamento</strong> — menos que um lanche, e é seu pra sempre.
+            </p>
+            <p className="result-cta-text" style={{ marginTop: 4, fontSize: '0.78rem', opacity: 0.7 }}>
+              Acesso na hora (aqui e no seu e-mail) · pagamento 100% seguro pela Hotmart.
             </p>
           </>
         ) : (
@@ -1427,8 +1436,8 @@ const Quiz = () => {
             Você é <span className="gate-dom">{gDomName}</span>
           </h2>
           <p className="gate-text">
-            O seu perfil de <strong>{gDomName}</strong> está pronto. Leve também o seu
-            <strong> Perfil Ministerial completo em PDF</strong> — feito com o seu nome, pra guardar e aprofundar.
+            Você já sabe que o seu dom é <strong>{gDomName}</strong>. A pergunta agora é:
+            o que você vai <strong>fazer</strong> com isso?
           </p>
           {renderPdfOffer('gate')}
           <div className="gate-buttons" style={{ marginTop: 18 }}>
