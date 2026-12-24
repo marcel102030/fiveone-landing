@@ -443,8 +443,6 @@ const Quiz = () => {
     email: false,
     phone: false,
   });
-  const [consent, setConsent] = useState(false);
-  const [consentError, setConsentError] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ChoiceCategory | null>(null);
   const [showSelectWarning, setShowSelectWarning] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
@@ -852,8 +850,6 @@ const Quiz = () => {
     setOpenAccordion(0);
     setRevealFull(false);
     setIsSubmitting(false);
-    setConsent(false);
-    setConsentError(false);
     setAnimatedScores({
       [CategoryEnum.APOSTOLO]: 0,
       [CategoryEnum.PROFETA]: 0,
@@ -955,101 +951,52 @@ const Quiz = () => {
     }
   };
 
-  // Card compartilhável (1080×1920) — compartilhamento nativo (WhatsApp/Stories)
-  const handleShareResult = async () => {
-    const totalScore = Object.values(categoryScores).reduce((s, v) => s + v, 0);
-    if (totalScore <= 0) return;
-    const sorted = Object.entries(categoryScores).sort((a, b) => b[1] - a[1]);
-    const top = sorted[0]?.[0] as CategoryEnum | undefined;
-    if (!top) return;
-    const second = sorted[1]?.[0] as CategoryEnum | undefined;
-    const color = DOM_COLORS[top];
-    const name = DOM_NAMES[top];
-    const phrase = DOM_PHRASES[top];
-    if (typeof gtag === "function") gtag("event", "share_result", { event_category: "quiz", event_label: name });
-
-    const W = 1080, H = 1920;
-    const canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const hexA = (hex: string, a: number) => {
-      const h = hex.replace("#", "");
-      return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
-    };
-    const g0 = ctx.createLinearGradient(0, 0, 0, H);
-    g0.addColorStop(0, "#0d1b2a"); g0.addColorStop(1, "#0a1420");
-    ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
-    const rg = ctx.createRadialGradient(W * 0.78, H * 0.16, 0, W * 0.78, H * 0.16, 760);
-    rg.addColorStop(0, hexA(color, 0.2)); rg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = color; ctx.fillRect(0, 0, W, 16);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#f4f8fb"; ctx.font = "600 62px Georgia, serif"; ctx.fillText("Five One", W / 2, 165);
-    ctx.fillStyle = "#64ffda"; ctx.font = "700 30px Arial, sans-serif";
-    ctx.fillText("TESTE DOS 5 MINISTÉRIOS", W / 2, 222);
-    // ícone do dom em círculo colorido
-    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(W / 2, 470, 132, 0, Math.PI * 2); ctx.fill();
-    await new Promise<void>((resolve) => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.src = categoryIcons[top];
-      img.onload = () => {
-        ctx.save(); ctx.filter = "brightness(0) invert(1)"; ctx.globalAlpha = 0.95;
-        ctx.drawImage(img, W / 2 - 80, 470 - 80, 160, 160); ctx.restore(); resolve();
-      };
-      img.onerror = () => resolve();
-    });
-    ctx.fillStyle = "#9ab0bc"; ctx.font = "700 42px Arial, sans-serif"; ctx.fillText("MEU DOM MINISTERIAL É", W / 2, 730);
-    ctx.fillStyle = color; ctx.font = "700 150px Georgia, serif"; ctx.fillText(name, W / 2, 880);
-    if (second) {
-      ctx.fillStyle = "#9ab0bc"; ctx.font = "400 46px Arial, sans-serif";
-      ctx.fillText(`com ${DOM_NAMES[second]} em segundo`, W / 2, 950);
-    }
-    ctx.fillStyle = "#cfd8dc"; ctx.font = "italic 400 50px Georgia, serif";
-    let line = "", yy = 1090;
-    for (const w of phrase.split(" ")) {
-      const t = line ? line + " " + w : w;
-      if (ctx.measureText(t).width > 900 && line) { ctx.fillText(line, W / 2, yy); line = w; yy += 68; }
-      else line = t;
-    }
-    if (line) ctx.fillText(line, W / 2, yy);
-    ctx.fillStyle = "#7f98a6"; ctx.font = "400 42px Arial, sans-serif"; ctx.fillText("Descubra o seu dom em", W / 2, H - 330);
-    ctx.fillStyle = "#64ffda"; ctx.font = "700 58px Arial, sans-serif"; ctx.fillText("fiveonemovement.com", W / 2, H - 255);
-    ctx.fillStyle = "#f4f8fb"; ctx.font = "400 44px Arial, sans-serif"; ctx.fillText("@marcelojunior.fiveone", W / 2, H - 150);
-
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], "meu-dom-five-one.png", { type: "image/png" });
-      const shareData: ShareData = {
-        files: [file],
-        title: "Meu Dom Ministerial",
-        text: `Meu dom é ${name}! Descubra o seu no Teste dos 5 Ministérios:`,
-      };
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share(shareData); return; } catch { /* usuário cancelou */ }
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }, "image/png");
+  // Oferta do PDF — reutilizada em vários pontos estratégicos (gate + resultado).
+  const renderPdfOffer = (variant: 'gate' | 'result' = 'result') => {
+    const liStyle: React.CSSProperties = { padding: '5px 0', fontSize: '0.92rem', color: '#cfe0ff', lineHeight: 1.4 };
+    return (
+      <div className="result-cta result-cta-pdf">
+        <span className="product-tag product-tag-live" style={{ display: 'inline-block', marginBottom: 10 }}>
+          📄 Perfil completo em PDF
+        </span>
+        <h3 className="result-cta-title">
+          {variant === 'gate' ? 'Leve o seu Perfil Ministerial em PDF' : 'Seu Perfil Ministerial completo em PDF'}
+        </h3>
+        <p className="result-cta-text">
+          9 páginas feitas com o seu nome — pra guardar, reler e compartilhar:
+        </p>
+        <ul style={{ listStyle: 'none', padding: 0, margin: '2px auto 18px', textAlign: 'left', display: 'inline-block' }}>
+          <li style={liStyle}>✅ O seu dom principal explicado em profundidade</li>
+          <li style={liStyle}>✅ O comparativo dos 5 ministérios com os seus percentuais</li>
+          <li style={liStyle}>✅ Um plano prático de 30 dias pra viver o seu chamado</li>
+        </ul>
+        {PDF_PAID ? (
+          <>
+            <button
+              onClick={handleUnlockPDF}
+              disabled={unlocking}
+              className="start-button pdf-big-btn"
+              aria-label={`Desbloquear o PDF completo por ${PDF_PRICE}`}
+            >
+              {unlocking ? 'Abrindo o checkout…' : `🔓 Quero meu PDF — ${PDF_PRICE}`}
+            </button>
+            <p className="result-cta-text" style={{ marginTop: 10, fontSize: '0.82rem', opacity: 0.85 }}>
+              Entrega na hora + no seu e-mail · pagamento seguro pela Hotmart.
+            </p>
+          </>
+        ) : (
+          <button
+            onClick={handleDownloadPDF}
+            className="start-button pdf-big-btn"
+            aria-label="Baixar resultado em PDF"
+          >
+            📄 Baixar Resultado em PDF
+          </button>
+        )}
+      </div>
+    );
   };
 
-  // Desafie um amigo — convite viral (nativo no celular, WhatsApp no desktop)
-  const handleChallengeFriend = () => {
-    const sorted = Object.entries(categoryScores).sort((a, b) => b[1] - a[1]);
-    const top = sorted[0]?.[0] as CategoryEnum | undefined;
-    const name = top ? DOM_NAMES[top] : "meu dom";
-    if (typeof gtag === "function") gtag("event", "challenge_friend", { event_category: "quiz", event_label: name });
-    const url = "https://fiveonemovement.com/descubra-seu-dom?desafio=1";
-    const text = `Fiz o Teste dos 5 Ministérios e o meu dom é ${name}! 🙌 Faz o seu e me conta qual é o seu — depois a gente compara e ora um pelo chamado do outro. É rápido (~10 min):`;
-    if (navigator.share) {
-      navigator.share({ title: "Teste dos 5 Ministérios", text, url }).catch(() => {});
-    } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
-    }
-  };
 
   // ===== INTRO SCREEN =====
   if (!quizStarted) {
@@ -1280,30 +1227,12 @@ const Quiz = () => {
               {formErrors.phone && <span className="error-msg">Digite um telefone válido</span>}
             </div>
 
-            <div className="consent-field" style={{ margin: "0.25rem 0 0.75rem" }}>
-              <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", cursor: "pointer", fontSize: "0.85rem", color: "#cfd8dc", lineHeight: 1.45, textAlign: "left" }}>
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => {
-                    setConsent(e.target.checked);
-                    if (e.target.checked) setConsentError(false);
-                  }}
-                  style={{ marginTop: "0.2rem", width: 18, height: 18, flexShrink: 0, accentColor: "#64ffda", cursor: "pointer" }}
-                />
-                <span>
-                  Autorizo o uso dos meus dados para receber o resultado e comunicações do Five One, conforme a{" "}
-                  <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" style={{ color: "#64ffda", textDecoration: "underline" }}>
-                    Política de Privacidade
-                  </a>.
-                </span>
-              </label>
-              {consentError && (
-                <span className="error-msg" style={{ display: "block", marginTop: "0.35rem" }}>
-                  Você precisa aceitar para ver o resultado.
-                </span>
-              )}
-            </div>
+            <p style={{ margin: "0.1rem 0 0.75rem", fontSize: "0.78rem", color: "#8aa0ad", lineHeight: 1.45, textAlign: "center" }}>
+              Ao ver o resultado, você concorda com a{" "}
+              <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" style={{ color: "#64ffda", textDecoration: "underline" }}>
+                Política de Privacidade
+              </a>.
+            </p>
 
             <div className="form-field-3">
               <button
@@ -1316,10 +1245,8 @@ const Quiz = () => {
                     phone: userInfo.phone.replace(/\D/g, "").length !== 11,
                   };
                   setFormErrors(hasErrors);
-                  const consentMissing = !consent;
-                  setConsentError(consentMissing);
 
-                  if (!Object.values(hasErrors).some(Boolean) && !consentMissing) {
+                  if (!Object.values(hasErrors).some(Boolean)) {
                     setIsSubmitting(true);
                     setShowEmailInfo(true);
                     setUserInfo((prev) => ({ ...prev, submitted: true }));
@@ -1500,31 +1427,15 @@ const Quiz = () => {
             Você é <span className="gate-dom">{gDomName}</span>
           </h2>
           <p className="gate-text">
-            Antes de ver o resultado, siga o <strong>Marcelo Junior</strong> — teólogo e criador da
-            Five One. Toda semana ele ensina como desenvolver o seu dom de {gDomName}. Não perca o que vem por aí.
+            O seu perfil de <strong>{gDomName}</strong> está pronto. Leve também o seu
+            <strong> Perfil Ministerial completo em PDF</strong> — feito com o seu nome, pra guardar e aprofundar.
           </p>
-          <div className="gate-buttons">
-            <a
-              href={IG_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="gate-follow-btn"
-              onClick={() => {
-                trackFollow("gate");
-                setResultUnlocked(true);
-              }}
-            >
-              <FaInstagram style={{ marginRight: 8, verticalAlign: "-2px" }} />
-              Seguir @{IG_HANDLE}
-            </a>
+          {renderPdfOffer('gate')}
+          <div className="gate-buttons" style={{ marginTop: 18 }}>
             <button type="button" className="gate-result-btn" onClick={() => setResultUnlocked(true)}>
               Ver meu resultado →
             </button>
           </div>
-          <p className="gate-reassure">
-            <span aria-hidden="true">✓</span> Seu resultado completo já foi enviado para o seu e-mail —
-            pode seguir sem medo de perder.
-          </p>
         </div>
       </section>
     );
@@ -1573,7 +1484,7 @@ const Quiz = () => {
     return (
       <>
         {pdfToastBlock}
-        {showEmailInfo && (
+        {!PDF_PAID && showEmailInfo && (
           <div className={`email-info-banner${emailInfoLeaving ? ' leave' : ''}`} aria-live="polite">
             <span className="icon">✉️</span>
             <span>
@@ -1686,28 +1597,8 @@ const Quiz = () => {
             </div>
           )}
 
-          {/* Compartilhar (viral) */}
-          <div className="result-cta result-cta-share">
-            <h3 className="result-cta-title">Compartilhe o seu dom</h3>
-            <p className="result-cta-text">
-              Mostre pra todo mundo qual é o seu dom — manda no grupo do WhatsApp, posta nos stories.
-              Marque o <strong>@marcelojunior.fiveone</strong> que eu reposto!
-            </p>
-            <button type="button" className="share-btn" onClick={handleShareResult}>
-              📲 Compartilhar meu resultado
-            </button>
-          </div>
-
-          {/* Desafie um amigo (viral + relacional) */}
-          <div className="result-cta result-cta-challenge">
-            <h3 className="result-cta-title">Desafie alguém que você ama</h3>
-            <p className="result-cta-text">
-              Descubra o dom de um amigo, do seu cônjuge, do seu líder — e orem juntos pelo chamado de cada um.
-            </p>
-            <button type="button" className="challenge-btn" onClick={handleChallengeFriend}>
-              🤝 Desafiar um amigo
-            </button>
-          </div>
+          {/* Oferta do PDF — destaque logo após o resultado */}
+          {renderPdfOffer('result')}
 
           {/* Ênfase 1: seguir o Marcelo */}
           <div className="result-cta result-cta-follow">
@@ -1736,36 +1627,8 @@ const Quiz = () => {
             </p>
           </div>
 
-          {/* Ênfase 2: baixar o PDF completo */}
-          <div className="result-cta result-cta-pdf">
-            <h3 className="result-cta-title">Seu perfil completo em PDF</h3>
-            <p className="result-cta-text">
-              O PDF traz o aprofundamento do seu dom, o comparativo dos 5 e um plano de 30 dias — guarde e compartilhe.
-            </p>
-            {PDF_PAID ? (
-              <>
-                <button
-                  onClick={handleUnlockPDF}
-                  disabled={unlocking}
-                  className="start-button pdf-big-btn"
-                  aria-label={`Desbloquear o PDF completo por ${PDF_PRICE}`}
-                >
-                  {unlocking ? 'Abrindo o checkout…' : `🔓 Desbloquear meu PDF — ${PDF_PRICE}`}
-                </button>
-                <p className="result-cta-text" style={{ marginTop: 10, fontSize: '0.82rem', opacity: 0.85 }}>
-                  Pagamento seguro pela Hotmart. Assim que confirmar, o PDF libera na hora e também vai pro seu e-mail.
-                </p>
-              </>
-            ) : (
-              <button
-                onClick={handleDownloadPDF}
-                className="start-button pdf-big-btn"
-                aria-label="Baixar resultado em PDF"
-              >
-                📄 Baixar Resultado em PDF
-              </button>
-            )}
-          </div>
+          {/* Ênfase 2: PDF completo (lembrete perto dos próximos passos) */}
+          {renderPdfOffer('result')}
 
           {/* Próximos passos: produtos (curso e livro em lista de espera; mentoria ativa) */}
           <div className="result-products">
@@ -1778,7 +1641,7 @@ const Quiz = () => {
             <div className="product-cards">
               {/* Curso */}
               <div className="product-card product-card-live">
-                <span className="product-tag product-tag-live">Pré-venda · lança 9/set</span>
+                <span className="product-tag product-tag-live">Pré-venda · lança 20/mar</span>
                 <div className="product-name">🎓 Curso “Viva o seu Chamado”</div>
                 <p className="product-desc">
                   21 aulas pra desenvolver e viver o seu dom na prática. Na pré-venda: de R$&nbsp;59,90 por <strong>R$&nbsp;39,90</strong> + o Livro dos 5 Ministérios de bônus.

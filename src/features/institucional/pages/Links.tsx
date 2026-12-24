@@ -41,7 +41,7 @@ const LINKS: LinkItem[] = [
     Icon: FaGraduationCap,
     iconClass: "text-mint",
     label: "Viva o seu Chamado",
-    sublabel: "Pré-venda · de R$ 59,90 por R$ 39,90 · lança 9/set",
+    sublabel: "Pré-venda · de R$ 59,90 por R$ 39,90 · lança 20/mar",
     to: "/cursos/viva-o-seu-chamado",
   },
   {

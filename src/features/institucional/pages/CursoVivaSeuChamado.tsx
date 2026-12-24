@@ -155,7 +155,7 @@ const INCLUDED = [
 const FAQ_ITEMS = [
   {
     q: "O que recebo comprando na pré-venda?",
-    a: "Você garante o curso com desconto (de R$ 59,90 por R$ 39,90) e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (9 de setembro) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.",
+    a: "Você garante o curso com desconto (de R$ 59,90 por R$ 39,90) e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (20 de março) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.",
   },
   {
     q: "Como funciona o acesso ao curso?",
