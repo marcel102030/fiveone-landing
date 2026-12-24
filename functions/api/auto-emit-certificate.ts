@@ -90,11 +90,25 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
     if (moduleIds.length > 0) {
       const { data: lessons } = await admin
         .from('platform_lesson')
-        .select('id')
+        .select('id, status, release_at')
         .in('module_id', moduleIds)
-        .eq('status', 'published')
+        .in('status', ['published', 'scheduled'])
         .eq('is_active', true);
-      lessonIds = (lessons ?? []).map((l) => l.id as string);
+      // Conta apenas as aulas EFETIVAMENTE LIBERADAS, igual ao cliente
+      // (listLessons + onlyPublished): exclui aulas com data de liberação no
+      // futuro ("em breve"). Sem isto, um curso com um módulo ainda não lançado
+      // nunca "conclui" no servidor, e o aluno vê "certificado gerado" mas a
+      // página de certificados fica vazia (o cliente já considera o curso 100%).
+      const now = Date.now();
+      const isReleased = (l: { status: string; release_at: string | null }) => {
+        const relAt = l.release_at ? new Date(l.release_at).getTime() : null;
+        if (l.status === 'published') return relAt === null || relAt <= now;
+        if (l.status === 'scheduled') return relAt !== null && relAt <= now;
+        return false;
+      };
+      lessonIds = (lessons ?? [])
+        .filter((l) => isReleased(l as any))
+        .map((l) => l.id as string);
     }
 
     if (lessonIds.length === 0) {
