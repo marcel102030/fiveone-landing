@@ -77,7 +77,6 @@ const TreinamentoForm = lazy(() => import("./features/institucional/pages/forms/
 const ImersaoForm = lazy(() => import("./features/institucional/pages/forms/ImersaoForm"));
 const EsqueciSenha = lazy(() => import("./features/plataforma/pages/EsqueciSenha"));
 const RedefinirSenha = lazy(() => import("./features/plataforma/pages/RedefinirSenha"));
-const Favoritos = lazy(() => import("./features/plataforma/pages/Favoritos"));
 const MeuProgresso = lazy(() => import("./features/plataforma/pages/MeuProgresso"));
 const MeusCertificados = lazy(() => import("./features/plataforma/pages/MeusCertificados"));
 const CertificadoPublico = lazy(() => import("./features/plataforma/pages/CertificadoPublico"));
@@ -154,7 +153,6 @@ function AppContent() {
     location.pathname === "/modulos-mestre" ||
     location.pathname.startsWith("/curso/") ||
     location.pathname === "/perfil" ||
-    location.pathname === "/favoritos" ||
     location.pathname === "/meu-progresso" ||
     location.pathname === "/certificados" ||
     location.pathname.startsWith("/admin") ||
@@ -390,14 +388,6 @@ function AppContent() {
               element={
                 <StudentGuard>
                   <PerfilAluno />
-                </StudentGuard>
-              }
-            />
-            <Route
-              path="/favoritos"
-              element={
-                <StudentGuard>
-                  <Favoritos />
                 </StudentGuard>
               }
             />
