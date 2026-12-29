@@ -1,10 +1,12 @@
-import { VIVA_HOTMART_URL } from '../../institucional/data/courses';
+import { JORNADA_HOTMART_URL } from '../../institucional/data/courses';
 
 interface Props {
   variant: 'buy' | 'locked';
   courseName: string;
   /** Texto do motivo quando variant='locked' (ex.: "Conclua a etapa anterior"). */
   label?: string;
+  /** Página de vendas, quando o curso é vendido à parte da Jornada. */
+  salesUrl?: string;
 }
 
 const LockIcon = () => (
@@ -18,7 +20,7 @@ const LockIcon = () => (
  * - variant 'buy'    → aluno não comprou a Jornada.
  * - variant 'locked' → etapa ainda travada pelo drip de etapas.
  */
-export default function CourseAccessScreen({ variant, courseName, label }: Props) {
+export default function CourseAccessScreen({ variant, courseName, label, salesUrl }: Props) {
   const buy = variant === 'buy';
   return (
     <div className="min-h-screen bg-navy flex items-center justify-center px-4 py-16 relative overflow-hidden">
@@ -31,23 +33,27 @@ export default function CourseAccessScreen({ variant, courseName, label }: Props
           <LockIcon />
         </div>
         <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-[11px] font-semibold uppercase tracking-wider mb-3">
-          {buy ? 'Jornada Cristã' : (label || 'Etapa bloqueada')}
+          {buy ? (salesUrl ? 'Curso' : 'Jornada Cristã') : (label || 'Etapa bloqueada')}
         </span>
         <h1 className="text-2xl font-bold text-slate-white">{courseName}</h1>
 
         {buy ? (
           <>
             <p className="text-sm text-slate mt-3 leading-relaxed">
-              Este curso faz parte da <strong className="text-slate-light">Jornada Cristã</strong>. Com a Jornada
-              liberada, você acessa todas as etapas, começando pela sua.
+              {salesUrl ? (
+                <>Você ainda não tem acesso a este curso. Veja como funciona e garanta a sua vaga.</>
+              ) : (
+                <>Este curso faz parte da <strong className="text-slate-light">Jornada Cristã</strong>. Com a Jornada
+                liberada, você acessa todas as etapas, começando pela sua.</>
+              )}
             </p>
             <a
-              href={VIVA_HOTMART_URL}
+              href={salesUrl ?? JORNADA_HOTMART_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block w-full mt-6 rounded-xl bg-mint px-5 py-3.5 text-sm font-bold text-navy shadow-mint hover:bg-mint/90 transition-colors"
             >
-              Quero fazer a Jornada
+              {salesUrl ? 'Conhecer o curso' : 'Quero fazer a Jornada'}
             </a>
           </>
         ) : (

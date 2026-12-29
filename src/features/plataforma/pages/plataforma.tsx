@@ -19,6 +19,7 @@ import { computeStageGates, isJornadaCourse, isStageHidden, makeIsStageCompleted
 import { useStudentProgress, recoverLocalProgress } from '../hooks/useStudentProgress'
 // useEffectBlog/useStateBlog removidos: card Para Ler agora usa imagem fixa
 import apologeticaCover from '../../institucional/assets/images/capa_curso_apologetica.jpg'
+import vivaCover from '../../institucional/assets/images/VivaOSeuChamado.png'
 import imgParaLer from '../../institucional/assets/images/ParaLer.png'
 import imgTeste from '../../institucional/assets/images/Teste5Ministerios.png'
 import imgProximosCursos from '../../institucional/assets/images/ProximosCursos.png'
@@ -35,6 +36,7 @@ import iconMestre from '../../../assets/images/icons/mestre.png'
 // O banner do admin (Storage) sempre tem prioridade sobre estas.
 const LOCAL_COURSE_COVERS: { match: RegExp; src: string }[] = [
   { match: /apolog/i, src: apologeticaCover },
+  { match: /viva o seu chamado/i, src: vivaCover },
 ]
 
 // ── Ícones ────────────────────────────────────────────────────────────────────

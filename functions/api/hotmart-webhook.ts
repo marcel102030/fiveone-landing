@@ -13,38 +13,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { buildWelcomeEmail } from './_welcomeEmail';
 import { sendResultEmail, type ScoreItem } from './_quizEmail';
+import { coursesForProduct, presaleLaunchLabel } from './_hotmartCourses';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
-
-// Pré-venda: cursos cujo acesso só abre numa data futura. Enquanto a data não
-// chega, o e-mail de boas-vindas avisa "vaga garantida, abre em <data>".
-// Manter em sincronia com features/plataforma/config/courseLaunch.ts.
-const PRESALE_LAUNCH: Record<string, string> = {};
-
-// Jornada Cristã: 5 etapas. Comprar a Jornada dá direito a TODAS (matrícula nas
-// 5); a trava de etapa (useCourseAccess) é quem decide o que fica aberto.
-// Manter em sincronia com features/plataforma/services/stageGating.ts.
-const JORNADA_STAGES = ['DESCOBERTA', 'FUNDAMENTOS', 'CRESCIMENTO', 'SERVICO', 'MULTIPLICACAO'];
-
-/** Dado o curso do produto, retorna os cursos a matricular: as 5 etapas se for Jornada, senão só ele. */
-function coursesForProduct(courseId: string | null): string[] {
-  if (courseId && JORNADA_STAGES.includes(courseId.toUpperCase())) return [...JORNADA_STAGES];
-  return courseId ? [courseId] : [];
-}
-
-/** Retorna o rótulo da data (ex.: "20 de novembro") se o curso ainda não abriu; senão null. */
-function presaleLaunchLabel(courseId: string | null): string | null {
-  if (!courseId) return null;
-  const iso = PRESALE_LAUNCH[courseId.toUpperCase()];
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Date.now() >= date.getTime()) return null; // já lançou
-  return date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' });
-}
 
 type Env = {
   HOTMART_HOTTOK?: string;
@@ -160,7 +135,7 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
     // Resolve o produto/curso de forma robusta, em ordem de confiança:
     //   1) id numérico do produto (platform_product.hotmart_product_id)
     //   2) código do link de checkout (platform_product.hotmart_offer_codes)
-    //   3) fallback: se só existe UM produto ativo, usa ele
+    // Sem correspondência, NÃO matricula: responde 422. Adivinhar o produto liberaria o curso errado.
     // productUuid é a PK interna de platform_product — é ela que vai em
     // platform_purchase.product_id (FK), NÃO o productId da Hotmart.
     const offerCode = (purchase?.offer?.code || '').trim();
@@ -190,15 +165,11 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
         .select('id, ministry_id').contains('hotmart_offer_codes', [offerCode]).eq('is_active', true).maybeSingle();
       if (data) { courseId = (data.ministry_id as string | null) ?? null; productUuid = data.id as string; }
     }
-    if (!productUuid) {
-      const { data } = await admin.from('platform_product')
-        .select('id, ministry_id').eq('is_active', true).limit(2);
-      if (data && data.length === 1) { courseId = (data[0].ministry_id as string | null) ?? null; productUuid = data[0].id as string; }
-    }
-    // Auto-correção: na 1ª venda que casou por código/fallback, grava o id numérico
-    // real no produto, para que as próximas casem direto (match exato).
+    // Auto-correção: se casou pelo código da oferta e o produto ainda não tem id
+    // numérico, grava o real para que as próximas vendas casem direto.
     if (productUuid && !matchedExact && productId) {
-      await admin.from('platform_product').update({ hotmart_product_id: productId }).eq('id', productUuid);
+      await admin.from('platform_product')
+        .update({ hotmart_product_id: productId }).eq('id', productUuid).is('hotmart_product_id', null);
     }
 
     // Cursos a matricular (as 5 etapas quando for a Jornada).
@@ -246,38 +217,7 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
       });
     }
 
-    // ── 4) Idempotência: grava a compra. hotmart_transaction é UNIQUE → um
-    //    webhook duplicado falha aqui; nesse caso garante a matrícula e sai.
-    if (transaction) {
-      const { error: purchaseErr } = await admin.from('platform_purchase').insert({
-        user_email: email,
-        product_id: productUuid,
-        status: 'approved',
-        hotmart_transaction: transaction,
-        hotmart_event: event,
-        payment_method: paymentMethod,
-        amount_cents: amountCents,
-        buyer_name: name,
-        buyer_phone: phone,
-        raw_payload: payload,
-        approved_at: new Date().toISOString(),
-      });
-      if (purchaseErr) {
-        const dup =
-          (purchaseErr as { code?: string }).code === '23505' ||
-          /duplicate|unique/i.test(purchaseErr.message);
-        if (dup) {
-          await admin.from('platform_enrollment')
-            .upsert(courses.map((c) => ({ user_email: email, course_id: c })), { onConflict: 'user_email,course_id' });
-          return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, courses }), {
-            status: 200, headers: { 'content-type': 'application/json', ...CORS },
-          });
-        }
-        // Outro erro ao gravar a compra: não bloqueia o acesso, segue.
-      }
-    }
-
-    // ── 5) Garante a conta do aluno (cria se não existir) ──────────────────
+    // ── 4) Garante a conta do aluno (cria se não existir) ──────────────────
     const { data: existing } = await admin
       .from('platform_user').select('email').eq('email', email).maybeSingle();
 
@@ -307,6 +247,40 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
         });
       }
       createdAccount = true;
+    }
+
+    // ── 5) Idempotência: grava a compra (depois da conta: o gatilho do banco
+    //    matricula na hora e exige que platform_user já exista).
+    //    hotmart_transaction é UNIQUE → um webhook duplicado falha aqui; nesse
+    //    caso garante a matrícula e sai.
+    if (transaction) {
+      const { error: purchaseErr } = await admin.from('platform_purchase').insert({
+        user_email: email,
+        product_id: productUuid,
+        status: 'approved',
+        hotmart_transaction: transaction,
+        hotmart_event: event,
+        payment_method: paymentMethod,
+        amount_cents: amountCents,
+        buyer_name: name,
+        buyer_phone: phone,
+        raw_payload: payload,
+        approved_at: new Date().toISOString(),
+      });
+      if (purchaseErr) {
+        const dup =
+          (purchaseErr as { code?: string }).code === '23505' ||
+          /duplicate|unique/i.test(purchaseErr.message);
+        if (dup && !createdAccount) {
+          await admin.from('platform_enrollment')
+            .upsert(courses.map((c) => ({ user_email: email, course_id: c })), { onConflict: 'user_email,course_id' });
+          return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, courses }), {
+            status: 200, headers: { 'content-type': 'application/json', ...CORS },
+          });
+        }
+        // Outro erro ao gravar a compra: não bloqueia o acesso, mas deixa rastro.
+        console.error('hotmart-webhook: falha ao gravar a compra', transaction, purchaseErr.message);
+      }
     }
 
     // ── 6) Matrícula nos cursos comprados (idempotente — Jornada = 5 etapas) ─

@@ -23,6 +23,10 @@ export const VIVA_LAUNCH_DATE = new Date("2027-03-20T09:00:00-03:00");
 //    Hotmart o PREÇO deste produto para R$ 39,90 (hoje está R$ 59,90), além de
 //    nome/imagem — senão o cliente paga valor diferente do anunciado no site.
 export const VIVA_HOTMART_URL = "https://pay.hotmart.com/D106250318V";
+
+// Jornada Cristã: checkout próprio, separado do "Viva o seu Chamado".
+export const JORNADA_HOTMART_URL = "https://pay.hotmart.com/D106250318V";
+
 export const VIVA_PRICE = "R$ 39,90";       // preço da pré-venda (promocional)
 export const VIVA_PRICE_FULL = "R$ 59,90";  // preço cheio (riscado na pré-venda)
 
