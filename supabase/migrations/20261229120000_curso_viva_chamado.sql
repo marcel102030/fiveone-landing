@@ -37,3 +37,10 @@ insert into public.platform_lesson (id, module_id, order_index, title, video_id,
   ('viva-m5-l3', 'viva-m5', 2, 'Formar e liberar outros no chamado deles', 'viva-m5-l3', 'Marcelo Junior', 'scheduled', '2027-07-03 09:00:00-03'),
   ('viva-m5-l4', 'viva-m5', 3, 'Seu plano dos próximos 90 dias', 'viva-m5-l4', 'Marcelo Junior', 'scheduled', '2027-07-10 09:00:00-03')
 on conflict (id) do nothing;
+
+-- Produto da Hotmart que libera o curso (id 9493961, oferta de pré-venda).
+insert into public.platform_product
+  (id, title, description, ministry_id, price_cents, hotmart_product_id, hotmart_offer_codes, checkout_url, is_active) values
+  ('viva-chamado', 'Viva o seu Chamado', 'Curso dos 5 Ministérios (pré-venda, lançamento em 20/03/2027)',
+   'VIVA_CHAMADO', 3990, '9493961', array['z3t7m91u'], 'https://pay.hotmart.com/Y109289455E', true)
+on conflict (id) do nothing;

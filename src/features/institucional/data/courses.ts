@@ -19,10 +19,8 @@ export const APOLOGETICA_LAUNCH_DATE = new Date("2026-11-20T09:00:00-03:00");
 export const VIVA_LAUNCHED = false;
 export const VIVA_PRESALE = true;
 export const VIVA_LAUNCH_DATE = new Date("2027-03-20T09:00:00-03:00");
-// ⚠️ Reaproveitando o checkout da Apologética por ora. IMPORTANTE: ajustar no
-//    Hotmart o PREÇO deste produto para R$ 39,90 (hoje está R$ 59,90), além de
-//    nome/imagem — senão o cliente paga valor diferente do anunciado no site.
-export const VIVA_HOTMART_URL = "https://pay.hotmart.com/D106250318V";
+// Produto próprio na Hotmart (id 9493961), pré-venda a R$ 39,90.
+export const VIVA_HOTMART_URL = "https://pay.hotmart.com/Y109289455E";
 
 // Jornada Cristã: checkout próprio, separado do "Viva o seu Chamado".
 export const JORNADA_HOTMART_URL = "https://pay.hotmart.com/D106250318V";
