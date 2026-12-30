@@ -1,14 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import courseCover from "../assets/images/VivaOSeuChamado.png";
-import instrutorFoto from "../assets/images/Marcelo.jpeg";
+import instrutorFoto from "../assets/images/marcelo-viva.webp";
+import logoUrl from "../../../assets/images/logo-fiveone-white-small.png";
 import CourseWaitlist from "../components/CourseWaitlist";
 import { VIVA_LAUNCHED, VIVA_PRESALE, VIVA_LAUNCH_DATE, VIVA_HOTMART_URL, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../data/courses";
-import apostoloIcon from "../../../assets/images/icons/apostolo.png";
-import profetaIcon from "../../../assets/images/icons/profeta.png";
-import mestreIcon from "../../../assets/images/icons/mestre.png";
-import pastorIcon from "../../../assets/images/icons/pastor.png";
-import evangelistaIcon from "../../../assets/images/icons/evangelista.png";
 
 const HOTMART_CHECKOUT_URL = VIVA_HOTMART_URL;
 const PRICE = VIVA_PRICE;
@@ -22,8 +17,8 @@ const COURSE_VIDEO_EMBED = "";
 
 const COURSE_TITLE = "Viva o seu Chamado";
 const COURSE_SUBTITLE = "Curso dos 5 Ministérios";
-const COURSE_TAGLINE = "Descubra, desenvolva e viva o seu dom ministerial no dia a dia";
-const COURSE_DURATION_LABEL = "1/semana";
+const COURSE_DESCRIPTION =
+  "Um curso sobre os 5 ministérios de Efésios 4. Em 21 aulas, você vai estudar cada ministério na Bíblia, entender qual é o seu dom e aprender a servir com ele em casa, na igreja e no trabalho.";
 
 // ── Grade de aulas (Curso dos 5 Ministérios) ────────────────────────────────
 const COURSE_MODULES: { title: string; lessons: string[] }[] = [
@@ -80,79 +75,48 @@ const TOTAL_MODULES = COURSE_MODULES.length;
 
 // ── Conteúdo de marketing (editável aqui) ─────────────────────────────────────
 
-const HIGHLIGHTS = [
-  "Entenda os 5 ministérios de Efésios 4 com profundidade bíblica",
-  "Descubra como o seu dom principal e secundário se combinam",
-  "Reconheça os seus pontos cegos e amadureça neles",
-  "Aprenda a viver o seu dom na família, na igreja e no trabalho",
-  "Materiais de apoio em PDF para cada módulo",
-  "Comunidade de alunos caminhando junto no chamado",
-];
-
 const FOR_WHOM = [
   {
     title: "Quem fez o teste",
     description:
-      "Você descobriu o seu dom no Teste dos 5 Ministérios e agora quer desenvolvê-lo de verdade, na prática.",
+      "Você já fez o Teste dos 5 Ministérios e quer desenvolver o dom que apareceu no resultado.",
   },
   {
-    title: "Líder ou pastor",
+    title: "Líderes e pastores",
     description:
-      "Você quer entender os dons da sua equipe e edificar uma liderança equilibrada nos 5 ministérios.",
+      "Você quer conhecer os dons da sua equipe e cuidar melhor das pessoas que servem com você.",
   },
   {
-    title: "Quem se sente sem lugar",
+    title: "Quem ainda procura o seu lugar",
     description:
-      "Você ama a Deus, mas nunca soube onde encaixar na igreja. Este curso te mostra o seu lugar.",
-  },
-  {
-    title: "Quem quer viver o chamado",
-    description:
-      "Você quer sair da teoria e viver o seu propósito no dia a dia, com clareza e direção.",
+      "Você ama a Deus e quer servir, mas ainda não sabe onde se encaixa na igreja.",
   },
 ];
 
-// ── Seção "O Problema" — dores que o leitor reconhece ────────────────────────
+// ── Perguntas que o leitor reconhece ─────────────────────────────────────────
 const PROBLEMS = [
   "Você sente que Deus te chamou, mas não sabe exatamente para quê.",
   "Já tentou servir na igreja, mas nunca se encaixou de verdade.",
-  "Vê outros florescendo no ministério e se pergunta qual é o seu lugar.",
-  "Sabe qual é o seu dom, mas não sabe como desenvolvê-lo na prática.",
-  "Se esgota tentando fazer de tudo, em vez de servir no seu dom.",
-];
-
-// ── Seção "Como funciona" — o método em 3 passos ─────────────────────────────
-const METHOD_STEPS = [
-  {
-    n: "01",
-    title: "Descubra",
-    description:
-      "Entenda os 5 ministérios e identifique com clareza o seu dom principal e secundário.",
-  },
-  {
-    n: "02",
-    title: "Aprofunde",
-    description:
-      "Conheça as forças, os pontos cegos e o caminho de maturidade do seu dom.",
-  },
-  {
-    n: "03",
-    title: "Viva",
-    description:
-      "Coloque o seu dom em prática — na família, na igreja e no mundo — com um plano real.",
-  },
+  "Sabe qual é o seu dom, mas não sabe como desenvolver.",
+  "Tenta fazer de tudo na igreja e termina cansado.",
 ];
 
 const INCLUDED = [
-  "Aulas em vídeo liberadas toda semana (turma pioneira)",
-  "5 módulos: dos fundamentos à prática do seu chamado",
-  "Materiais de apoio em PDF por módulo",
+  `${TOTAL_LESSONS} aulas em vídeo`,
+  "Material de apoio em PDF em cada módulo",
+  "Acesso por 1 ano, no celular ou no computador",
   "Certificado de conclusão",
-  "Acesso por 1 ano a todas as aulas e atualizações",
-  "Comunidade de alunos + encontros da turma pioneira",
 ];
 
-const FAQ_ITEMS = [
+// Garantia: 30 dias pela Hotmart, contados da compra. Quem compra na pré-venda
+// pode pedir até PRESALE_REFUND_LABEL; depois dos 30 dias o Marcelo devolve à mão
+// (a Hotmart permite até 60 dias depois da compra).
+const PRESALE_REFUND_LABEL = "17 de fevereiro";
+const REFUND_WHATSAPP_URL =
+  "https://wa.me/5583989004764?text=" +
+  encodeURIComponent("Olá! Quero pedir o reembolso do curso Viva o seu Chamado.");
+
+const FAQ_ITEMS: { q: string; a: ReactNode }[] = [
   ...(VIVA_DISCOUNT
     ? [
         {
@@ -167,15 +131,35 @@ const FAQ_ITEMS = [
   },
   {
     q: "Como funciona o acesso ao curso?",
-    a: "Após a compra, você recebe acesso à plataforma. No lançamento chegam as 5 primeiras aulas e, depois, uma nova a cada semana — no seu ritmo, no computador ou no celular.",
+    a: "Após a compra, você recebe acesso à plataforma. No lançamento chegam as 5 primeiras aulas e, depois, uma nova a cada semana. Você assiste no celular ou no computador, no horário que preferir.",
   },
   {
     q: "Por que as aulas são liberadas por semana?",
-    a: "Porque desenvolver um dom leva tempo. Uma aula por semana evita o afogamento, cria constância e te ajuda a aplicar de verdade — não só assistir.",
+    a: "Para você ter tempo de assistir, ler o material e praticar o que aprendeu antes da próxima aula.",
   },
   {
     q: "Preciso ter feito o Teste dos 5 Ministérios?",
-    a: "Não é obrigatório, mas ajuda muito. Se ainda não fez, faça primeiro (é grátis) — assim você já começa o curso sabendo o seu dom.",
+    a: "Não é obrigatório, mas ajuda muito. Se ainda não fez, faça primeiro. É grátis, e você já começa o curso com uma ideia do seu dom.",
+  },
+  {
+    q: "Como funciona a garantia?",
+    a: (
+      <>
+        Você tem 30 dias, contados a partir da compra, para pedir o reembolso pela
+        Hotmart e receber de volta todo o valor pago.
+        {VIVA_PRESALE && !VIVA_LAUNCHED && (
+          <>
+            {" "}Se comprar na pré-venda, você pode pedir até {PRESALE_REFUND_LABEL}, uma
+            semana depois das primeiras aulas. Se os 30 dias já tiverem passado, peça
+            pelo WhatsApp{" "}
+            <a href={REFUND_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="text-mint underline">
+              (83) 98900-4764
+            </a>
+            .
+          </>
+        )}
+      </>
+    ),
   },
   {
     q: "Recebo certificado ao terminar?",
@@ -183,7 +167,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Por quanto tempo tenho acesso?",
-    a: "Você tem acesso por 1 ano a partir da entrada — tempo de sobra para acompanhar a turma e revisar quando quiser.",
+    a: "Por 1 ano. Dá para acompanhar as aulas semanais e rever quando quiser.",
   },
 ];
 
@@ -192,12 +176,6 @@ const FAQ_ITEMS = [
 const CheckIcon = () => (
   <svg className="w-5 h-5 text-mint shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
-
-const ArrowLeftIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-    <path d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" />
   </svg>
 );
 
@@ -224,7 +202,7 @@ const PlayIcon = () => (
 
 // ── Sub-componentes ───────────────────────────────────────────────────────────
 
-function FAQItem({ q, a }: { q: string; a: string }) {
+function FAQItem({ q, a }: { q: string; a: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border-b border-slate/10 last:border-b-0">
@@ -257,17 +235,19 @@ function ModuleAccordion({
   title,
   count,
   lessons,
+  defaultOpen = false,
 }: {
   title: string;
   count: number;
   lessons: { id: string; title: string }[];
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="bg-navy-light/60 border border-slate/10 rounded-2xl overflow-hidden">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-4 p-5 sm:p-6 text-left hover:bg-navy-light/80 transition-colors"
+        className="w-full flex items-center justify-between gap-3 p-4 sm:p-5 text-left hover:bg-navy-light/80 transition-colors"
         aria-expanded={open}
       >
         <div className="flex items-center gap-4">
@@ -276,7 +256,7 @@ function ModuleAccordion({
           </div>
           <div>
             <p className="text-base sm:text-lg font-semibold text-slate-light">{title}</p>
-            <p className="text-2xs text-slate uppercase tracking-wider mt-0.5">
+            <p className="text-xs text-slate mt-0.5">
               {lessons.length} {lessons.length === 1 ? "aula" : "aulas"}
             </p>
           </div>
@@ -289,7 +269,7 @@ function ModuleAccordion({
         }`}
       >
         <div className="overflow-hidden">
-          <ul className="px-5 sm:px-6 pb-5 sm:pb-6 space-y-2 border-t border-slate/10 pt-4">
+          <ul className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-1 border-t border-slate/10 pt-3">
             {lessons.map((l, i) => (
               <li
                 key={l.id}
@@ -299,7 +279,7 @@ function ModuleAccordion({
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="flex-1">{l.title}</span>
-                <span className="shrink-0 text-mint">
+                <span className="shrink-0 mt-1.5 text-mint">
                   <PlayIcon />
                 </span>
               </li>
@@ -317,8 +297,6 @@ function ModuleAccordion({
 const SELLING = (VIVA_LAUNCHED || VIVA_PRESALE) && HOTMART_CHECKOUT_URL.trim() !== "";
 const PRESALE = VIVA_PRESALE && !VIVA_LAUNCHED;
 const LAUNCH_DAY_LABEL = VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
-
-const PAYMENT_METHODS = ["Pix", "Cartão em até 5x", "Boleto"];
 
 function useCountdown(target: Date) {
   const calc = () => {
@@ -345,8 +323,8 @@ function CountdownBar() {
   const { days, hours, minutes, seconds, over } = useCountdown(VIVA_LAUNCH_DATE);
   if (over) return null;
   const cell = (v: number, l: string) => (
-    <div className="flex flex-col items-center min-w-[42px]">
-      <span className="text-2xl font-extrabold text-mint tabular-nums leading-none">{String(v).padStart(2, "0")}</span>
+    <div className="flex flex-col items-center min-w-[34px]">
+      <span className="text-xl font-extrabold text-mint tabular-nums leading-none">{String(v).padStart(2, "0")}</span>
       <span className="text-2xs text-slate/70 uppercase tracking-wide mt-0.5">{l}</span>
     </div>
   );
@@ -376,69 +354,47 @@ function BuyButton({ children, className = "" }: { children: ReactNode; classNam
   );
 }
 
-/** Bloco de preço/checkout — usado no hero. Mostra moldura de pré-venda. */
+/** Bloco de preço/checkout, usado no topo da página. */
 function PurchaseCard() {
   return (
-    <div className="p-5 sm:p-6 bg-navy-light/70 border border-mint/30 rounded-2xl">
-      {PRESALE && (
-        <div className="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-slate/10">
-          <div>
-            <span className="inline-block px-2.5 py-1 rounded-full bg-mint text-navy text-2xs font-bold uppercase tracking-wider">
-              Pré-venda aberta
-            </span>
-            <p className="text-2xs text-slate uppercase tracking-widest mt-2">Acesso libera em</p>
-          </div>
-          <CountdownBar />
-        </div>
-      )}
-
-      <p className="text-2xs text-slate uppercase tracking-wider">
-        {VIVA_DISCOUNT ? `Preço especial para os ${VIVA_DISCOUNT_LABEL}` : "Preço do curso"}
+    <div className="p-5 sm:p-6 bg-navy-light/80 border border-mint/30 rounded-2xl">
+      <p className="text-sm text-slate-light">
+        {VIVA_DISCOUNT ? `Preço para os ${VIVA_DISCOUNT_LABEL}` : "Preço do curso"}
       </p>
-      <div className="flex items-baseline gap-2">
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
         {VIVA_DISCOUNT && (
           <p className="text-lg text-slate line-through decoration-slate/60 tabular-nums">{PRICE_FULL}</p>
         )}
         <p className="text-4xl font-extrabold text-mint tabular-nums">{PRICE}</p>
         <p className="text-sm text-slate">à vista</p>
       </div>
-      <p className="text-xs text-slate mt-0.5">
+      <p className="text-sm text-slate mt-1">
         ou <strong className="text-slate-light">{VIVA_INSTALLMENTS}</strong> no cartão (total {VIVA_INSTALLMENTS_TOTAL})
       </p>
 
-      <div className="flex flex-wrap gap-2 mt-4">
-        {PAYMENT_METHODS.map((m) => (
-          <span key={m} className="text-2xs text-slate-light bg-navy/60 border border-slate/15 rounded-lg px-2.5 py-1.5">
-            {m}
-          </span>
-        ))}
-      </div>
-
       <BuyButton className="w-full mt-5">
-        {PRESALE ? "Garantir minha vaga na pré-venda" : "Quero esse curso agora"}
+        {PRESALE ? "Garantir minha vaga" : "Quero fazer o curso"}
       </BuyButton>
+      <p className="mt-3 text-center text-xs text-slate">
+        Pix, cartão ou boleto. Pagamento pela Hotmart.
+      </p>
 
-      <div className="mt-4 space-y-1.5">
-        {PRESALE && (
-          <>
-            <p className="flex items-start gap-2 text-xs text-slate">
-              <CheckIcon /> No lançamento ({LAUNCH_DAY_LABEL}): 5 aulas de uma vez + 1 nova por semana
+      {PRESALE && (
+        <div className="mt-5 pt-4 border-t border-slate/10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-light">
+              Começa em <strong className="text-slate-white">{LAUNCH_DAY_LABEL}</strong>
             </p>
-            <p className="flex items-start gap-2 text-xs text-golden">
-              <CheckIcon /> Bônus exclusivo da pré-venda: o Livro dos 5 Ministérios no lançamento
-            </p>
-          </>
-        )}
-        <p className="flex items-start gap-2 text-xs text-slate">
-          <CheckIcon /> Acesso por 1 ano + certificado de conclusão
-        </p>
-        <p className="flex items-start gap-2 text-xs text-slate">
-          <CheckIcon /> 7 dias de garantia incondicional
-        </p>
-        <p className="flex items-start gap-2 text-xs text-slate">
-          <CheckIcon /> Checkout 100% seguro via Hotmart
-        </p>
-      </div>
+            <CountdownBar />
+          </div>
+          <p className="mt-4 flex items-start gap-2 text-sm text-slate-light">
+            <CheckIcon /> Quem compra na pré-venda ganha o Livro dos 5 Ministérios
+          </p>
+          <p className="mt-2 flex items-start gap-2 text-sm text-slate-light">
+            <CheckIcon /> Reembolso garantido até {PRESALE_REFUND_LABEL}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -449,9 +405,20 @@ function BuyCTA({ label }: { label: string }) {
   return (
     <div className="mt-10 text-center">
       <BuyButton>{label}</BuyButton>
-      <p className="mt-3 text-2xs text-slate/80">
+      <p className="mt-3 text-xs text-slate">
         {`${VIVA_DISCOUNT ? `${VIVA_DISCOUNT_LABEL}: ` : ""}${PRICE} à vista ou ${VIVA_INSTALLMENTS} (total ${VIVA_INSTALLMENTS_TOTAL})${PRESALE ? ` · acesso em ${LAUNCH_DAY_LABEL}` : ""}`}
       </p>
+    </div>
+  );
+}
+
+function SectionTitle({ children, sub }: { children: ReactNode; sub?: string }) {
+  return (
+    <div className="mb-7 lg:mb-10">
+      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight text-balance">
+        {children}
+      </h2>
+      {sub && <p className="mt-2 text-base text-slate">{sub}</p>}
     </div>
   );
 }
@@ -465,7 +432,7 @@ const CursoVivaSeuChamado = () => {
     if (meta) {
       meta.setAttribute(
         "content",
-        `${COURSE_SUBTITLE}. ${COURSE_TAGLINE}. ${TOTAL_LESSONS} aulas em ${TOTAL_MODULES} módulos, liberadas toda semana na turma pioneira. Descubra, desenvolva e viva o seu dom ministerial.`,
+        COURSE_DESCRIPTION,
       );
     }
   }, []);
@@ -481,456 +448,223 @@ const CursoVivaSeuChamado = () => {
   };
 
   return (
-    <div className="bg-navy text-slate-light min-h-screen pb-24 lg:pb-0 relative overflow-hidden">
-      {/* Decorações globais */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden hidden lg:block">
-        <img src={apostoloIcon}    alt="" className="absolute top-[4%]    left-[1.5%] w-16 opacity-[0.07] grayscale" />
-        <img src={mestreIcon}      alt="" className="absolute top-[28%]   left-[1%]   w-14 opacity-[0.05] grayscale" />
-        <img src={evangelistaIcon} alt="" className="absolute top-[55%]   left-[2%]   w-12 opacity-[0.06] grayscale" />
-        <img src={pastorIcon}      alt="" className="absolute bottom-[10%] left-[1.5%] w-14 opacity-[0.05] grayscale" />
-        <img src={profetaIcon}     alt="" className="absolute top-[10%]   right-[1.5%] w-16 opacity-[0.07] grayscale" />
-        <img src={apostoloIcon}    alt="" className="absolute top-[40%]   right-[1%]   w-14 opacity-[0.05] grayscale" />
-        <img src={mestreIcon}      alt="" className="absolute bottom-[15%] right-[2%]  w-12 opacity-[0.06] grayscale" />
-      </div>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/3 right-0 w-[400px] h-[400px] bg-mint/[0.07] blur-[80px] rounded-full" />
-        <div className="absolute top-2/3 left-0 w-[650px] h-[450px] bg-golden/[0.06] blur-[120px] rounded-full" />
-        <div className="absolute bottom-0 right-1/3 w-[700px] h-[400px] bg-mint/[0.07] blur-[80px] rounded-full" />
-      </div>
-      <div className="pointer-events-none absolute inset-0 opacity-[0.035]"
-        style={{ backgroundImage: 'radial-gradient(circle, #64ffda 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
-
-      {/* ─────────────────────────────────────────── Hero ─── */}
-      <section className="relative pt-8 sm:pt-10 pb-10 lg:pb-14 overflow-hidden">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[600px] bg-mint/[0.06] blur-[120px] rounded-full" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto px-6 lg:px-8">
-          <Link
-            to="/cursos"
-            className="inline-flex items-center gap-1.5 text-xs text-slate hover:text-mint transition-colors mb-6"
-          >
-            <ArrowLeftIcon />
-            Voltar para cursos
+    <div className="bg-navy text-slate-light">
+      {/* ─────────────────────────────── Cabeçalho da página de venda ─── */}
+      <header className="border-b border-slate/10">
+        <div className="max-w-6xl mx-auto px-5 lg:px-8 h-16 flex items-center justify-between">
+          <Link to="/" aria-label="Five One, página inicial">
+            <img src={logoUrl} alt="Five One" className="h-10 w-auto" draggable={false} />
           </Link>
-
-          <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
-            {/* Capa */}
-            <div className="relative">
-              <div className="absolute -inset-6 bg-gradient-to-br from-mint/30 via-mint/10 to-transparent rounded-3xl blur-2xl opacity-70" />
-              <img
-                src={courseCover}
-                alt="Curso Viva o seu Chamado — os 5 Ministérios"
-                className="relative w-full h-auto rounded-2xl shadow-card-hover border border-slate/10"
-                draggable={false}
-              />
-              <div className="absolute -top-3 right-3 sm:-top-4 sm:right-4 bg-mint text-navy text-xs font-bold px-3 py-1.5 rounded-full shadow-mint-strong rotate-3">
-                {PRESALE ? "Pré-venda" : "Turma pioneira"}
-              </div>
-            </div>
-
-            {/* Info */}
-            <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-                {COURSE_SUBTITLE} · {TOTAL_LESSONS} aulas
-              </span>
-
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-white tracking-tight leading-[1.1]">
-                Viva o seu <span className="text-mint">Chamado</span>
-              </h1>
-
-              <p className="mt-3 text-sm sm:text-base text-mint font-medium">
-                {COURSE_TAGLINE}
-              </p>
-
-              <p className="mt-4 text-base sm:text-lg text-slate leading-relaxed">
-                Descobrir o seu dom é só o começo. Neste curso você aprende a
-                desenvolver e viver o seu chamado ministerial no dia a dia — com
-                fundamento bíblico, clareza e um caminho prático, na sua família,
-                na sua igreja e no mundo ao seu redor.
-              </p>
-
-              <div className="mt-6 grid grid-cols-3 gap-3">
-                <div className="bg-navy-light/60 border border-slate/10 rounded-xl p-3 text-center">
-                  <p className="text-xl font-bold text-slate-white">{TOTAL_LESSONS}</p>
-                  <p className="text-2xs text-slate uppercase tracking-wider mt-0.5">aulas</p>
-                </div>
-                <div className="bg-navy-light/60 border border-slate/10 rounded-xl p-3 text-center">
-                  <p className="text-xl font-bold text-slate-white">{COURSE_DURATION_LABEL}</p>
-                  <p className="text-2xs text-slate uppercase tracking-wider mt-0.5">novas aulas</p>
-                </div>
-                <div className="bg-navy-light/60 border border-slate/10 rounded-xl p-3 text-center">
-                  <p className="text-xl font-bold text-slate-white">{TOTAL_MODULES}</p>
-                  <p className="text-2xs text-slate uppercase tracking-wider mt-0.5">módulos</p>
-                </div>
-              </div>
-
-              <div id="comprar" />
-              <div className="mt-7">
-                {SELLING ? (
-                  <PurchaseCard />
-                ) : (
-                  <CourseWaitlist
-                    launchDate={null}
-                    price={null}
-                    source="waitlist_viva_chamado"
-                    eyebrow="Turma pioneira"
-                    headline="Vagas abrindo em breve"
-                    formPrompt="Entre na lista e seja o primeiro a saber da abertura da turma"
-                  />
-                )}
-              </div>
-            </div>
-          </div>
+          <Link
+            to="/login-aluno"
+            className="py-3 text-sm text-slate-light hover:text-mint transition-colors"
+          >
+            Já sou aluno
+          </Link>
         </div>
-      </section>
+      </header>
 
-      {/* ──────────────────────── Como funciona o lançamento (pré-venda) ─── */}
-      {PRESALE && (
-        <section className="py-12 lg:py-16 bg-navy-light/30">
-          <div className="max-w-5xl mx-auto px-6 lg:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-8 lg:mb-10">
-              <span className="inline-block px-3 py-1 rounded-full bg-golden/10 border border-golden/30 text-golden text-xs font-medium uppercase tracking-wider mb-4">
-                Pré-venda aberta
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight">
-                Como funciona o lançamento
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-slate">
-                Garanta agora com desconto e comece com tudo no dia {LAUNCH_DAY_LABEL}.
+      {/* ─────────────────────────────────────────── Topo ─── */}
+      <section className="pt-6 pb-12 lg:pt-14 lg:pb-20">
+        <div className="max-w-6xl mx-auto px-5 lg:px-8 grid sm:grid-cols-[1.25fr_1fr] lg:grid-cols-[1fr_1.05fr] gap-7 lg:gap-14 items-start">
+          {/* Foto do Marcelo: abre a página no celular, fica à direita no computador */}
+          <figure className="relative sm:order-2 rounded-3xl overflow-hidden border border-slate/15">
+            <img
+              src={instrutorFoto}
+              alt="Marcelo Junior, professor do curso"
+              width={900}
+              height={975}
+              className="w-full aspect-[5/4] sm:aspect-[9/10] object-cover object-top"
+              draggable={false}
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy via-navy/20 to-transparent" />
+            <figcaption className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
+              <p className="text-lg sm:text-xl font-bold text-slate-white leading-tight">Marcelo Junior</p>
+              <p className="mt-0.5 text-sm text-slate-light">
+                Teólogo, pós-graduado em Novo Testamento
               </p>
-            </div>
+            </figcaption>
+          </figure>
 
-            <div className="grid sm:grid-cols-3 gap-5">
-              <div className="relative bg-navy-light/60 border border-mint/20 rounded-2xl p-6 text-center">
-                <div className="text-3xl mb-3" aria-hidden>🚀</div>
-                <p className="text-2xs text-mint uppercase tracking-widest font-semibold mb-1">
-                  {LAUNCH_DAY_LABEL}
-                </p>
-                <h3 className="text-lg font-bold text-slate-white">5 aulas de uma vez</h3>
-                <p className="mt-2 text-sm text-slate leading-relaxed">
-                  No dia do lançamento você já recebe as 5 primeiras aulas para começar com força.
-                </p>
-              </div>
-              <div className="relative bg-navy-light/60 border border-slate/10 rounded-2xl p-6 text-center">
-                <div className="text-3xl mb-3" aria-hidden>🗓️</div>
-                <p className="text-2xs text-slate uppercase tracking-widest font-semibold mb-1">
-                  Toda semana
-                </p>
-                <h3 className="text-lg font-bold text-slate-white">1 nova aula por semana</h3>
-                <p className="mt-2 text-sm text-slate leading-relaxed">
-                  Depois do lançamento, uma aula nova a cada semana — no ritmo certo para aplicar de verdade.
-                </p>
-              </div>
-              <div className="relative bg-navy-light/60 border border-golden/30 rounded-2xl p-6 text-center">
-                <div className="text-3xl mb-3" aria-hidden>🎁</div>
-                <p className="text-2xs text-golden uppercase tracking-widest font-semibold mb-1">
-                  Bônus da pré-venda
-                </p>
-                <h3 className="text-lg font-bold text-slate-white">Livro dos 5 Ministérios</h3>
-                <p className="mt-2 text-sm text-slate leading-relaxed">
-                  Quem compra na pré-venda ganha o livro, liberado junto com o curso no lançamento.
-                </p>
-              </div>
-            </div>
-
-            <p className="text-center mt-8 text-sm sm:text-base text-slate">
-              {VIVA_DISCOUNT && <>De <span className="line-through">{PRICE_FULL}</span> por{" "}</>}
-              <span className="text-mint font-bold text-lg">{PRICE}</span>
-              {VIVA_DISCOUNT && <> para os {VIVA_DISCOUNT_LABEL}</>}.
+          <div className="sm:order-1">
+            <p className="text-sm font-semibold text-mint">
+              {COURSE_SUBTITLE}
+              {PRESALE && " · Pré-venda"}
             </p>
-            <BuyCTA label="Garantir minha vaga na pré-venda" />
-          </div>
-        </section>
-      )}
-
-      {/* ──────────────────────────────────── O Problema ─── */}
-      <section className="py-16 lg:py-20">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-10">
-            <span className="inline-block px-3 py-1 rounded-full bg-golden/10 border border-golden/30 text-golden text-xs font-medium uppercase tracking-wider mb-4">
-              Reconhece isso?
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight">
-              Você sente o chamado. Mas sabe <span className="text-mint">onde</span> é o seu lugar?
-            </h2>
-          </div>
-
-          <div className="max-w-3xl mx-auto space-y-3">
-            {PROBLEMS.map((p) => (
-              <div
-                key={p}
-                className="flex items-start gap-3 bg-navy-light/50 border border-slate/10 rounded-xl px-5 py-4"
-              >
-                <span className="shrink-0 mt-0.5 text-golden">
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="8" x2="12" y2="12" />
-                    <line x1="12" y1="16" x2="12.01" y2="16" />
-                  </svg>
-                </span>
-                <span className="text-sm sm:text-base text-slate-light leading-relaxed">{p}</span>
-              </div>
-            ))}
-          </div>
-
-          <p className="max-w-2xl mx-auto text-center mt-8 text-base sm:text-lg text-slate leading-relaxed">
-            Se você se identificou, o problema não é falta de chamado — é falta de{" "}
-            <strong className="text-slate-light">direção</strong>. E é exatamente
-            isso que este curso te dá.
-          </p>
-        </div>
-      </section>
-
-      {/* ──────────────────────────────────── Como funciona ─── */}
-      <section className="py-16 lg:py-20 bg-navy-light/30">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-10 lg:mb-12">
-            <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-              O método
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight">
-              De “qual é o meu dom?” para “eu <span className="text-mint">vivo</span> o meu dom”
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate">
-              Um caminho em 3 passos, do descobrir ao viver.
+            <h1 className="mt-2 text-4xl md:text-5xl lg:text-6xl font-bold text-slate-white tracking-tight leading-[1.05]">
+              Viva o seu <span className="text-mint">Chamado</span>
+            </h1>
+            <p className="mt-4 text-base sm:text-lg text-slate-light/90 leading-relaxed">
+              {COURSE_DESCRIPTION}
             </p>
-          </div>
 
-          <div className="grid sm:grid-cols-3 gap-5">
-            {METHOD_STEPS.map((s) => (
-              <div
-                key={s.n}
-                className="relative bg-navy-light/60 border border-slate/10 rounded-2xl p-6 hover:border-mint/30 transition-colors"
-              >
-                <span className="text-4xl font-extrabold text-mint/30 tabular-nums leading-none">
-                  {s.n}
-                </span>
-                <h3 className="mt-3 text-lg font-bold text-slate-white">{s.title}</h3>
-                <p className="mt-2 text-sm text-slate leading-relaxed">{s.description}</p>
-              </div>
-            ))}
+            <div id="comprar" className="mt-6 lg:mt-8">
+              {SELLING ? (
+                <PurchaseCard />
+              ) : (
+                <CourseWaitlist
+                  launchDate={null}
+                  price={null}
+                  source="waitlist_viva_chamado"
+                  eyebrow="Curso dos 5 Ministérios"
+                  headline="Vagas abrindo em breve"
+                  formPrompt="Entre na lista e seja o primeiro a saber da abertura"
+                />
+              )}
+            </div>
           </div>
-          <BuyCTA label="Quero seguir esse caminho" />
         </div>
       </section>
 
       {/* ──────────────────────────────────── Vídeo ─── */}
       {COURSE_VIDEO_EMBED && (
-        <section className="relative py-10 lg:py-14">
-          <div className="max-w-4xl mx-auto px-6 lg:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-6">
-              <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-                Assista agora
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight">
-                Conheça o curso em poucos minutos
-              </h2>
-            </div>
-            <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate/10 shadow-card-hover bg-navy-light/60">
+        <section className="py-12 lg:py-20 bg-navy-light/40">
+          <div className="max-w-4xl mx-auto px-5 lg:px-8">
+            <SectionTitle>Por que eu criei este curso</SectionTitle>
+            <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate/10 bg-navy-light/60">
               <iframe
                 className="absolute inset-0 w-full h-full"
                 src={COURSE_VIDEO_EMBED}
-                title="Viva o seu Chamado — apresentação do curso"
+                title="Apresentação do curso Viva o seu Chamado"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
             </div>
-            <BuyCTA label="Quero garantir minha vaga" />
           </div>
         </section>
       )}
 
-      {/* ──────────────────────────────────── O que vai aprender ─── */}
-      <section className="py-16 lg:py-20">
-        <div className="max-w-5xl mx-auto px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-10">
-            <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-              Conteúdo completo
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight">
-              O que você vai aprender
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate">
-              {TOTAL_MODULES} módulos · {TOTAL_LESSONS} aulas em vídeo · liberadas toda semana
-            </p>
-          </div>
-
-          {modulesView.modules.length > 0 ? (
-            <div className="space-y-3 max-w-3xl mx-auto">
-              {modulesView.modules.map((m, i) => (
-                <ModuleAccordion
-                  key={m.id}
-                  count={i + 1}
-                  title={m.title}
-                  lessons={m.lessons}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="max-w-2xl mx-auto bg-navy-light/60 border border-slate/10 rounded-2xl p-8 text-center text-slate">
-              Carregando conteúdo do curso…
-            </div>
-          )}
-
-          {/* Highlights bullets adicionais */}
-          <div className="mt-12 max-w-3xl mx-auto grid sm:grid-cols-2 gap-3">
-            {HIGHLIGHTS.map((h) => (
-              <div
-                key={h}
-                className="flex items-start gap-3 bg-navy-light/40 border border-slate/10 rounded-xl px-4 py-3"
-              >
-                <CheckIcon />
-                <span className="text-sm text-slate-light">{h}</span>
-              </div>
+      {/* ──────────────────────────────────── Identificação ─── */}
+      <section className="py-12 lg:py-20 bg-navy-light/40">
+        <div className="max-w-3xl mx-auto px-5 lg:px-8">
+          <SectionTitle>
+            Você sente o chamado. Mas sabe <span className="text-mint">onde</span> é o seu lugar?
+          </SectionTitle>
+          <ul className="divide-y divide-slate/15 border-y border-slate/15">
+            {PROBLEMS.map((p) => (
+              <li key={p} className="py-4 text-base sm:text-lg text-slate-light leading-relaxed">
+                {p}
+              </li>
             ))}
-          </div>
-          <BuyCTA label="Quero viver o meu chamado" />
+          </ul>
+          <p className="mt-6 text-base sm:text-lg text-slate-light leading-relaxed">
+            Se você se viu em alguma dessas frases, este curso foi feito para você.
+          </p>
         </div>
       </section>
+
+      {/* ──────────────────────────────────── Conteúdo ─── */}
+      <section className="py-12 lg:py-20">
+        <div className="max-w-3xl mx-auto px-5 lg:px-8">
+          <SectionTitle sub={`${TOTAL_MODULES} módulos e ${TOTAL_LESSONS} aulas em vídeo`}>
+            O que você vai aprender
+          </SectionTitle>
+
+          <div className="space-y-3">
+            {modulesView.modules.map((m, i) => (
+              <ModuleAccordion
+                key={m.id}
+                count={i + 1}
+                title={m.title}
+                lessons={m.lessons}
+                defaultOpen={i === 0}
+              />
+            ))}
+          </div>
+
+          <h3 className="mt-10 text-lg sm:text-xl font-bold text-slate-white">O que está incluído</h3>
+          <ul className="mt-4 grid sm:grid-cols-2 gap-x-6 gap-y-3">
+            {INCLUDED.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-base text-slate-light">
+                <CheckIcon />
+                <span>{item}</span>
+              </li>
+            ))}
+            {PRESALE && (
+              <li className="flex items-start gap-3 text-base text-slate-light">
+                <CheckIcon />
+                <span>Bônus da pré-venda: Livro dos 5 Ministérios</span>
+              </li>
+            )}
+          </ul>
+          <BuyCTA label="Quero fazer o curso" />
+        </div>
+      </section>
+
+      {/* ──────────────────────── Como funciona o lançamento (pré-venda) ─── */}
+      {PRESALE && (
+        <section className="py-12 lg:py-20 bg-navy-light/40">
+          <div className="max-w-3xl mx-auto px-5 lg:px-8">
+            <SectionTitle>Quando as aulas começam</SectionTitle>
+            <ol className="space-y-6 border-l-2 border-mint/40 pl-5 sm:pl-7">
+              <li>
+                <p className="text-sm font-semibold text-mint">Hoje</p>
+                <p className="mt-1 text-base sm:text-lg text-slate-light leading-relaxed">
+                  Você garante a vaga{VIVA_DISCOUNT ? ` pelo preço dos ${VIVA_DISCOUNT_LABEL}` : ""} e recebe o seu login por e-mail.
+                </p>
+              </li>
+              <li>
+                <p className="text-sm font-semibold text-mint">{LAUNCH_DAY_LABEL}</p>
+                <p className="mt-1 text-base sm:text-lg text-slate-light leading-relaxed">
+                  As 5 aulas do primeiro módulo são liberadas, junto com o Livro dos 5 Ministérios.
+                </p>
+              </li>
+              <li>
+                <p className="text-sm font-semibold text-mint">Toda semana</p>
+                <p className="mt-1 text-base sm:text-lg text-slate-light leading-relaxed">
+                  Uma aula nova por semana, até completar as {TOTAL_LESSONS}.
+                </p>
+              </li>
+            </ol>
+          </div>
+        </section>
+      )}
 
       {/* ──────────────────────────────────── Para quem é ─── */}
-      <section className="py-16 lg:py-20 bg-navy-light/30">
-        <div className="max-w-6xl mx-auto px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-10 lg:mb-12">
-            <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-              Indicado para
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight">
-              Para quem é este curso
-            </h2>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="py-12 lg:py-20">
+        <div className="max-w-5xl mx-auto px-5 lg:px-8">
+          <SectionTitle>Para quem é este curso</SectionTitle>
+          <div className="grid md:grid-cols-3 gap-6 lg:gap-10">
             {FOR_WHOM.map((p) => (
-              <div
-                key={p.title}
-                className="bg-navy-light/60 border border-slate/10 rounded-2xl p-6 hover:border-mint/30 transition-colors"
-              >
-                <h3 className="text-lg font-semibold text-slate-light mb-2">
-                  {p.title}
-                </h3>
-                <p className="text-sm text-slate leading-relaxed">
-                  {p.description}
-                </p>
+              <div key={p.title} className="border-t-2 border-mint/40 pt-4">
+                <h3 className="text-lg font-semibold text-slate-white">{p.title}</h3>
+                <p className="mt-1.5 text-base text-slate leading-relaxed">{p.description}</p>
               </div>
             ))}
           </div>
-          <BuyCTA label="Esse curso é pra mim" />
         </div>
       </section>
 
-      {/* ──────────────────────────────────── Instrutor ─── */}
-      <section className="py-16 lg:py-20">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8">
-          <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-            Quem ensina
-          </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight mb-8">
-            Conheça o instrutor
-          </h2>
-
-          <div className="bg-navy-light/60 border border-slate/10 rounded-3xl p-6 sm:p-8 lg:p-10 flex flex-col sm:flex-row gap-6 lg:gap-8 items-center sm:items-center">
-            <div className="shrink-0 w-44 lg:w-52 aspect-[3/4] rounded-2xl overflow-hidden border border-mint/20">
-              <img
-                src={instrutorFoto}
-                alt="Marcelo Junior"
-                className="w-full h-full object-cover object-top"
-                loading="lazy"
-                draggable={false}
-              />
-            </div>
-            <div className="flex-1 text-center sm:text-left">
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-white">
-                Marcelo Junior
-              </h3>
-              <p className="text-sm text-mint font-medium mt-1">
-                Fundador do Movimento Five One
-              </p>
-              <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-4">
-                <span className="text-2xs text-slate-light bg-navy/60 border border-mint/20 rounded-lg px-2.5 py-1.5">Teólogo</span>
-                <span className="text-2xs text-slate-light bg-navy/60 border border-mint/20 rounded-lg px-2.5 py-1.5">
-                  Pós-graduado em Novo Testamento · Cidade Viva
-                </span>
-              </div>
-              <p className="text-sm sm:text-base text-slate leading-relaxed mt-4">
-                Teólogo e pós-graduado em Novo Testamento pela Cidade Viva,
-                Marcelo dedica seu ministério a ensinar e capacitar pessoas a
-                viverem o seu dom ministerial com profundidade e propósito.
-              </p>
-              <p className="text-sm sm:text-base text-slate leading-relaxed mt-3">
-                Apaixonado por equipar a igreja, ele acredita que todo cristão
-                tem um dom e um lugar no Corpo de Cristo. Seu ensino é marcado
-                pela <strong className="text-slate-light">fidelidade às
-                Escrituras</strong> e por uma linguagem acessível, que aproxima a
-                teologia da vida real.
-              </p>
+      {/* ──────────────────────────────────── Quem ensina ─── */}
+      <section className="py-12 lg:py-20 bg-navy-light/40">
+        <div className="max-w-3xl mx-auto px-5 lg:px-8">
+          <SectionTitle>Quem ensina</SectionTitle>
+          <div className="flex items-center gap-4">
+            <img
+              src={instrutorFoto}
+              alt=""
+              loading="lazy"
+              className="w-20 h-20 rounded-full object-cover object-[50%_8%] border border-mint/30"
+              draggable={false}
+            />
+            <div>
+              <p className="text-lg font-bold text-slate-white">Marcelo Junior</p>
+              <p className="text-sm text-mint">Fundador do Movimento Five One</p>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ──────────────────────────────────── O que está incluso ─── */}
-      <section className="py-16 lg:py-20 bg-navy-light/30">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8">
-          <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-            Tudo incluso
-          </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight mb-8">
-            O que está incluído no curso
-          </h2>
-
-          <div className="grid sm:grid-cols-2 gap-3">
-            {INCLUDED.map((item) => (
-              <div
-                key={item}
-                className="flex items-start gap-3 bg-navy-light/60 border border-slate/10 rounded-xl px-5 py-4"
-              >
-                <CheckIcon />
-                <span className="text-sm sm:text-base text-slate-light">
-                  {item}
-                </span>
-              </div>
-            ))}
-          </div>
-          <BuyCTA label="Quero garantir meu acesso" />
-        </div>
-      </section>
-
-      {/* ──────────────────────────────────── Garantia ─── */}
-      <section className="py-16 lg:py-20">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <div className="bg-navy-light/60 border border-mint/25 rounded-3xl p-8 sm:p-10 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mint/10 border border-mint/30 mb-5">
-              <svg className="w-8 h-8 text-mint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <polyline points="9 12 11 14 15 10" />
-              </svg>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-white tracking-tight">
-              Risco zero: 7 dias de garantia
-            </h2>
-            <p className="mt-4 text-base text-slate leading-relaxed max-w-xl mx-auto">
-              Entre, assista e sinta o curso. Se em até 7 dias você achar que não é
-              pra você, basta pedir o reembolso pela Hotmart e devolvemos 100% do
-              valor — sem perguntas, sem burocracia.
-            </p>
-          </div>
+          <p className="mt-5 text-base sm:text-lg text-slate-light leading-relaxed">
+            Marcelo é teólogo e pós-graduado em Novo Testamento pela Cidade Viva.
+            Ele ensina sobre os 5 ministérios e acredita que todo cristão tem um
+            dom e um lugar no Corpo de Cristo.
+          </p>
         </div>
       </section>
 
       {/* ──────────────────────────────────── FAQ ─── */}
-      <section className="py-16 lg:py-20">
-        <div className="max-w-3xl mx-auto px-6 lg:px-8">
-          <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-xs font-medium uppercase tracking-wider mb-4">
-            Perguntas frequentes
-          </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white tracking-tight mb-8">
-            Dúvidas comuns
-          </h2>
-
-          <div className="bg-navy-light/60 border border-slate/10 rounded-3xl px-6 sm:px-8">
+      <section className="py-12 lg:py-20">
+        <div className="max-w-3xl mx-auto px-5 lg:px-8">
+          <SectionTitle>Dúvidas comuns</SectionTitle>
+          <div className="border-t border-slate/10">
             {FAQ_ITEMS.map((f) => (
               <FAQItem key={f.q} q={f.q} a={f.a} />
             ))}
@@ -938,77 +672,36 @@ const CursoVivaSeuChamado = () => {
         </div>
       </section>
 
-      {/* ──────────────────────────────────── CTA final ─── */}
-      <section className="relative py-20 lg:py-28 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-navy via-navy-light to-navy" />
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[500px] bg-mint/[0.08] blur-[150px] rounded-full" />
-        </div>
+      {/* ──────────────────────────────────── Chamada final ─── */}
+      {SELLING && (
+        <section className="py-14 lg:py-24 bg-navy-light/40">
+          <div className="max-w-3xl mx-auto px-5 lg:px-8 text-center">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-white tracking-tight">
+              Viva o seu <span className="text-mint">Chamado</span>
+            </h2>
+            <BuyCTA label={PRESALE ? "Garantir minha vaga" : "Quero fazer o curso"} />
+          </div>
+        </section>
+      )}
 
-        <div className="relative max-w-3xl mx-auto px-6 lg:px-8 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-white tracking-tight">
-            Pronto para viver o seu <span className="text-mint">chamado</span>?
-          </h2>
-          {SELLING ? (
-            <>
-              <p className="mt-5 text-base sm:text-lg text-slate max-w-xl mx-auto">
-                {PRESALE
-                  ? `Garanta agora na pré-venda${VIVA_DISCOUNT ? `: de ${PRICE_FULL} por ${PRICE} para os ${VIVA_DISCOUNT_LABEL}` : ` por ${PRICE}`}, com o Livro dos 5 Ministérios de bônus. No lançamento (${LAUNCH_DAY_LABEL}) saem 5 aulas de uma vez e, depois, 1 nova por semana.`
-                  : `Entre na turma pioneira por ${PRICE}, com acesso por 1 ano às aulas, materiais e certificado.`}
-              </p>
-              <div className="mt-9 flex flex-col items-center gap-3">
-                <BuyButton className="px-8">
-                  {PRESALE ? "Garantir minha vaga na pré-venda" : "Quero viver o meu chamado"}
-                </BuyButton>
-                <p className="text-2xs text-slate/80">
-                  Pix · cartão em até 5x · boleto · 7 dias de garantia
-                </p>
-              </div>
-            </>
-          ) : (
-            <div className="mt-8 max-w-md mx-auto">
-              <CourseWaitlist
-                launchDate={null}
-                price={null}
-                source="waitlist_viva_chamado"
-                eyebrow="Turma pioneira"
-                headline="Vagas abrindo em breve"
-                formPrompt="Entre na lista e seja o primeiro a saber da abertura da turma"
-              />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ──────────────────────────────────── Sticky CTA mobile ─── */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-navy-light/95 backdrop-blur-md border-t border-mint/20 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
-            <p className="text-2xs text-slate uppercase tracking-wider">
-              {SELLING ? (PRESALE ? `Pré-venda · acesso ${LAUNCH_DAY_LABEL}` : "Turma pioneira") : "Viva o seu Chamado"}
+      {/* ──────────────────────────────────── Barra fixa no celular ─── */}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-navy-light border-t border-mint/20 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="flex items-center justify-between gap-3 max-w-2xl mx-auto">
+          <div>
+            <p className="text-lg font-bold text-mint tabular-nums leading-tight">
+              {SELLING ? PRICE : "Em breve"}
             </p>
-            <p className="text-base font-bold text-mint tabular-nums leading-tight">
-              {SELLING ? PRICE : "Turma pioneira"}
+            <p className="text-xs text-slate-light">
+              {SELLING ? (PRESALE ? `Começa em ${LAUNCH_DAY_LABEL}` : `ou ${VIVA_INSTALLMENTS}`) : COURSE_TITLE}
             </p>
           </div>
-          {SELLING ? (
-            <a
-              href={HOTMART_CHECKOUT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-mint text-navy text-sm font-bold rounded-xl shadow-mint"
-            >
-              {PRESALE ? "Garantir vaga" : "Comprar"}
-            </a>
-          ) : (
-            <Link
-              to="#comprar"
-              onClick={() => document.querySelector("#comprar")?.scrollIntoView({ behavior: "smooth" })}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-mint text-navy text-sm font-bold rounded-xl shadow-mint"
-            >
-              Lista de espera
-            </Link>
-          )}
+          <a
+            href={SELLING ? HOTMART_CHECKOUT_URL : "#comprar"}
+            {...(SELLING ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            className="shrink-0 inline-flex items-center justify-center px-6 py-3 bg-mint text-navy text-base font-bold rounded-xl"
+          >
+            {SELLING ? (PRESALE ? "Garantir vaga" : "Comprar") : "Lista de espera"}
+          </a>
         </div>
       </div>
     </div>
