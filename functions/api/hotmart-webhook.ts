@@ -13,7 +13,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { buildWelcomeEmail } from './_welcomeEmail';
 import { sendResultEmail, type ScoreItem } from './_quizEmail';
-import { coursesForProduct, presaleLaunchLabel } from './_hotmartCourses';
+import { coursesForProduct, parseOrderDate, presaleLaunchLabel } from './_hotmartCourses';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -58,6 +58,7 @@ type HotmartPurchase = {
   product?: HotmartProduct;
   status?: string;
   transaction?: string;
+  order_date?: number | string;
   price?: { value?: number; currency_value?: string };
   payment?: { type?: string };
 };
@@ -286,6 +287,15 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
     // ── 6) Matrícula nos cursos comprados (idempotente — Jornada = 5 etapas) ─
     await admin.from('platform_enrollment')
       .upsert(courses.map((c) => ({ user_email: email, course_id: c })), { onConflict: 'user_email,course_id' });
+
+    // Pedido feito antes da aprovação (boleto): vale a data do pedido, para quem
+    // comprou na pré-venda não perder o bônus. Nunca adia uma data já gravada.
+    const orderedAt = parseOrderDate(purchase?.order_date);
+    if (orderedAt && orderedAt.getTime() < Date.now()) {
+      await admin.from('platform_enrollment')
+        .update({ enrolled_at: orderedAt.toISOString() })
+        .eq('user_email', email).in('course_id', courses).gt('enrolled_at', orderedAt.toISOString());
+    }
 
     // ── 7) E-mail: só envia credenciais quando a conta foi criada agora ─────
     let emailSent = false;

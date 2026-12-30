@@ -11,6 +11,7 @@
 //   SITE_URL (opcional — detectado do host se omitido)
 
 import { createClient } from '@supabase/supabase-js';
+import { lessonsForCertificate } from './_hotmartCourses';
 
 type Env = {
   SUPABASE_URL: string;
@@ -94,21 +95,16 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
         .in('module_id', moduleIds)
         .in('status', ['published', 'scheduled'])
         .eq('is_active', true);
-      // Conta apenas as aulas EFETIVAMENTE LIBERADAS, igual ao cliente
-      // (listLessons + onlyPublished): exclui aulas com data de liberação no
-      // futuro ("em breve"). Sem isto, um curso com um módulo ainda não lançado
-      // nunca "conclui" no servidor, e o aluno vê "certificado gerado" mas a
-      // página de certificados fica vazia (o cliente já considera o curso 100%).
-      const now = Date.now();
-      const isReleased = (l: { status: string; release_at: string | null }) => {
-        const relAt = l.release_at ? new Date(l.release_at).getTime() : null;
-        if (l.status === 'published') return relAt === null || relAt <= now;
-        if (l.status === 'scheduled') return relAt !== null && relAt <= now;
-        return false;
-      };
-      lessonIds = (lessons ?? [])
-        .filter((l) => isReleased(l as any))
-        .map((l) => l.id as string);
+      // Conta as aulas já liberadas, igual ao cliente. Nos cursos com certificado só
+      // no fim (FULL_COURSE_CERTIFICATE), uma aula por abrir impede a emissão.
+      const required = lessonsForCertificate(ministryId, (lessons ?? []) as any[]);
+      if (!required) {
+        return new Response(
+          JSON.stringify({ ok: false, error: 'O certificado sai depois da última aula do curso' }),
+          { status: 403, headers: { 'content-type': 'application/json', ...CORS } }
+        );
+      }
+      lessonIds = required;
     }
 
     if (lessonIds.length === 0) {

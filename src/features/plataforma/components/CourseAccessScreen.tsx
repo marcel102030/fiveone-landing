@@ -7,6 +7,8 @@ interface Props {
   label?: string;
   /** Página de vendas, quando o curso é vendido à parte da Jornada. */
   salesUrl?: string;
+  /** Fim do acesso (ISO), quando o prazo do aluno já venceu. */
+  expiredAt?: string;
 }
 
 const LockIcon = () => (
@@ -20,7 +22,7 @@ const LockIcon = () => (
  * - variant 'buy'    → aluno não comprou a Jornada.
  * - variant 'locked' → etapa ainda travada pelo drip de etapas.
  */
-export default function CourseAccessScreen({ variant, courseName, label, salesUrl }: Props) {
+export default function CourseAccessScreen({ variant, courseName, label, salesUrl, expiredAt }: Props) {
   const buy = variant === 'buy';
   return (
     <div className="min-h-screen bg-navy flex items-center justify-center px-4 py-16 relative overflow-hidden">
@@ -33,14 +35,17 @@ export default function CourseAccessScreen({ variant, courseName, label, salesUr
           <LockIcon />
         </div>
         <span className="inline-block px-3 py-1 rounded-full bg-mint/10 border border-mint/30 text-mint text-[11px] font-semibold uppercase tracking-wider mb-3">
-          {buy ? (salesUrl ? 'Curso' : 'Jornada Cristã') : (label || 'Etapa bloqueada')}
+          {expiredAt ? 'Acesso encerrado' : buy ? (salesUrl ? 'Curso' : 'Jornada Cristã') : (label || 'Etapa bloqueada')}
         </span>
         <h1 className="text-2xl font-bold text-slate-white">{courseName}</h1>
 
         {buy ? (
           <>
             <p className="text-sm text-slate mt-3 leading-relaxed">
-              {salesUrl ? (
+              {expiredAt ? (
+                <>Seu período de acesso terminou em {new Date(expiredAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.
+                Para voltar a assistir, garanta uma nova matrícula.</>
+              ) : salesUrl ? (
                 <>Você ainda não tem acesso a este curso. Veja como funciona e garanta a sua vaga.</>
               ) : (
                 <>Este curso faz parte da <strong className="text-slate-light">Jornada Cristã</strong>. Com a Jornada

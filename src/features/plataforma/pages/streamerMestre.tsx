@@ -17,6 +17,7 @@ import { LessonRef, listLessons, MinistryKey, subscribePlatformContent } from '.
 import { computeLessonGates, isComingSoon, LessonGate } from '../services/lessonGating';
 import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import SubjectDropdown, { SubjectOption } from '../components/SubjectDropdown/SubjectDropdown';
+import { certificateNeedsAllLessons } from '../config/courseLaunch';
 import { openStoredFile } from '../../../shared/utils/storedFile';
 import { ConfirmModal } from '../../../shared/components/ui';
 import { useAuth } from '../../../shared/contexts/AuthContext';
@@ -609,7 +610,9 @@ const StreamerMestre = ({ ministryId = '' }: { ministryId?: MinistryKey }) => {
 
   // Todas as aulas do curso inteiro (todos os módulos) — usado para detectar 100% concluído.
   const allCourseLessonIds = useMemo(
-    () => listLessons({ ministryId, onlyPublished: true, onlyActive: true }).map(v => v.videoId).filter(Boolean),
+    () => listLessons({
+      ministryId, onlyPublished: true, onlyActive: true, includeComingSoon: certificateNeedsAllLessons(ministryId),
+    }).map(v => v.videoId).filter(Boolean),
     [ministryId],
   );
 

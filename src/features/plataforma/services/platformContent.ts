@@ -1108,7 +1108,8 @@ export async function enrollUser(ministryId: MinistryKey, email: string): Promis
   if (!normalized) throw new Error('E-mail do aluno inválido');
   const { error } = await supabase.from('platform_enrollment').upsert(
     { user_email: normalized, course_id: ministryId, enrolled_at: new Date().toISOString() },
-    { onConflict: 'user_email,course_id' }
+    // Quem já está matriculado mantém a data original (dela dependem prazo e bônus).
+    { onConflict: 'user_email,course_id', ignoreDuplicates: true }
   );
   if (error) throw error;
 }

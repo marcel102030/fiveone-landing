@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/HM8rzV4WIK6CAqcxBwCbUn';
@@ -43,9 +43,12 @@ function Cell({ value, label }: { value: number; label: string }) {
 export default function CourseLockScreen({
   courseName,
   launchDate,
+  bonus,
 }: {
   courseName: string;
   launchDate: Date;
+  /** Cartão do bônus da pré-venda, quando o aluno tem direito. */
+  bonus?: ReactNode;
 }) {
   const navigate = useNavigate();
   const { days, hours, minutes, seconds } = useCountdown(launchDate);
@@ -92,6 +95,8 @@ export default function CourseLockScreen({
             <Cell value={minutes} label="min" />
             <Cell value={seconds} label="seg" />
           </div>
+
+          {bonus && <div className="mt-8">{bonus}</div>}
 
           <div className="mt-8 pt-6 border-t border-slate/10">
             <p className="text-sm text-slate mb-3">

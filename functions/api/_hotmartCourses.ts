@@ -11,6 +11,34 @@ export const PRESALE_LAUNCH: Record<string, string> = {
   [VIVA_COURSE_ID]: '2027-02-10T09:00:00-03:00',
 };
 
+/** Cursos com certificado só depois de TODAS as aulas, inclusive as que ainda não abriram. */
+export const FULL_COURSE_CERTIFICATE = [VIVA_COURSE_ID];
+
+type LessonRelease = { id: string; status: string; release_at: string | null };
+
+function isReleased(l: LessonRelease, now: number): boolean {
+  const at = l.release_at ? new Date(l.release_at).getTime() : null;
+  if (l.status === 'published') return at === null || at <= now;
+  return l.status === 'scheduled' && at !== null && at <= now;
+}
+
+/**
+ * Aulas que o aluno precisa ter concluído para receber o certificado, ou null se
+ * o curso ainda tem aula por abrir e só certifica no fim.
+ */
+export function lessonsForCertificate(courseId: string, lessons: LessonRelease[], now: number = Date.now()): string[] | null {
+  const released = lessons.filter((l) => isReleased(l, now));
+  if (FULL_COURSE_CERTIFICATE.includes(courseId.toUpperCase()) && released.length < lessons.length) return null;
+  return released.map((l) => l.id);
+}
+
+/** Data do pedido no aviso da Hotmart (milissegundos ou ISO), ou null se faltar ou for inválida. */
+export function parseOrderDate(value: unknown): Date | null {
+  if (value == null || value === '') return null;
+  const d = new Date(typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : (value as string | number));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 // Jornada Cristã: 5 etapas. Comprar a Jornada dá direito a TODAS (matrícula nas
 // 5); a trava de etapa (useCourseAccess) é quem decide o que fica aberto.
 // Manter em sincronia com features/plataforma/services/stageGating.ts.

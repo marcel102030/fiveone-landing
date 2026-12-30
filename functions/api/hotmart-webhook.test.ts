@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ products: [] as any[], users: [] as string[], purchases: [] as any[], enrollments: [] as any[] }));
+const db = vi.hoisted(() => ({ products: [] as any[], users: [] as string[], purchases: [] as any[], enrollments: [] as any[], updates: [] as any[] }));
 
 // Banco em memória que imita a regra real: gravar compra sem o usuário falha.
 vi.mock('@supabase/supabase-js', () => ({
@@ -12,6 +12,10 @@ vi.mock('@supabase/supabase-js', () => ({
         : table === 'platform_user' ? db.users.map((email) => ({ email })) : []).filter((r) => filters.every((f) => f(r)));
       const q: any = {
         select: () => q,
+        update: (row: any) => { if (table === 'platform_enrollment') db.updates.push(row); return q; },
+        in: () => q,
+        gt: () => q,
+        is: () => q,
         eq: (k: string, v: any) => { filters.push((r) => r[k] === v); return q; },
         contains: (k: string, v: any[]) => { filters.push((r) => v.every((x) => r[k].includes(x))); return q; },
         maybeSingle: async () => ({ data: rows()[0] ?? null }),
@@ -33,13 +37,13 @@ vi.mock('@supabase/supabase-js', () => ({
 
 import { onRequest } from './hotmart-webhook';
 
-const buy = (productId: number, transaction = 'HP1') => onRequest({
+const buy = (productId: number, transaction = 'HP1', orderDate?: number) => onRequest({
   request: new Request('https://x.test/api/hotmart-webhook', {
     method: 'POST',
     headers: { 'x-hotmart-hottok': 't' },
     body: JSON.stringify({
       event: 'PURCHASE_APPROVED',
-      data: { buyer: { email: 'novo@example.com' }, product: { id: productId }, purchase: { transaction, price: { value: 39.9 } } },
+      data: { buyer: { email: 'novo@example.com' }, product: { id: productId }, purchase: { transaction, price: { value: 39.9 }, order_date: orderDate } },
     }),
   }),
   env: { HOTMART_HOTTOK: 't', SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'x' },
@@ -50,7 +54,7 @@ beforeEach(() => {
     { id: 'apologetica', ministry_id: 'DESCOBERTA', hotmart_product_id: '1', hotmart_offer_codes: [], is_active: true },
     { id: 'viva', ministry_id: 'VIVA_CHAMADO', hotmart_product_id: '2', hotmart_offer_codes: [], is_active: true },
   ];
-  db.users = []; db.purchases = []; db.enrollments = [];
+  db.users = []; db.purchases = []; db.enrollments = []; db.updates = [];
 });
 
 describe('hotmart-webhook', () => {
@@ -58,6 +62,11 @@ describe('hotmart-webhook', () => {
     expect((await buy(2)).status).toBe(200);
     expect(db.purchases).toHaveLength(1);
     expect(db.enrollments.map((e) => e.course_id)).toEqual(['VIVA_CHAMADO']);
+  });
+  it('boleto pago depois guarda a data do pedido', async () => {
+    const ordered = Date.now() - 3 * 86400000;
+    await buy(2, 'HP2', ordered);
+    expect(db.updates).toEqual([{ enrolled_at: new Date(ordered).toISOString() }]);
   });
   it('aviso repetido não duplica a compra', async () => {
     await buy(2);
