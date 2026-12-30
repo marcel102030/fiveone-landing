@@ -18,6 +18,7 @@ const BATCH_LIMIT = 50; // e-mails por execução (folga p/ o volume atual)
 const VIVA_URL = `${SITE}/cursos/viva-o-seu-chamado`;
 const VIVA_PRICE = 'R$ 39,90';
 const VIVA_PRICE_FULL = 'R$ 59,90';
+const VIVA_INSTALLMENTS = '5x de R$ 8,83 (total R$ 44,15)';
 const VIVA_LAUNCH_LABEL = launchDateLabel(VIVA_COURSE_ID);
 
 // ── Instagram do Marcelo (conversão em seguidores) ───────────────────────────
@@ -131,7 +132,7 @@ const STAGES: Array<{
       <p>Oi, ${escapeHtml(firstName(lead.person_name))}!</p>
       <p>Você descobriu o seu dom de <strong style="color:#64ffda;">${escapeHtml(dom)}</strong>. O próximo passo é ser treinado para viver esse chamado no dia a dia.</p>
       <p>Foi para isso que criei o curso <strong style="color:#ffffff;">Viva o seu Chamado</strong> — os 5 Ministérios na prática, 100% online.</p>
-      <p>Ele está em pré-venda até o lançamento (${VIVA_LAUNCH_LABEL}): de <span style="text-decoration:line-through;">${VIVA_PRICE_FULL}</span> por <strong style="color:#64ffda;">${VIVA_PRICE}</strong>, com o Livro dos 5 Ministérios de bônus.</p>
+      <p>Ele está em pré-venda e as aulas começam em ${VIVA_LAUNCH_LABEL}. Para os 50 primeiros alunos, sai de <span style="text-decoration:line-through;">${VIVA_PRICE_FULL}</span> por <strong style="color:#64ffda;">${VIVA_PRICE}</strong> à vista ou ${VIVA_INSTALLMENTS} no cartão, com o Livro dos 5 Ministérios de bônus.</p>
       <p>${btn(VIVA_URL, 'Quero garantir minha vaga')}</p>
       ${igFollow()}
       ${signMarcelo()}`,

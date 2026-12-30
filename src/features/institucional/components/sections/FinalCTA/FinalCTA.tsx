@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL, VIVA_PRICE, VIVA_PRICE_FULL } from "../../../data/courses";
 
 const FinalCTA = () => {
   return (
@@ -47,7 +48,7 @@ const FinalCTA = () => {
         </div>
 
         <p className="mt-7 text-xs sm:text-sm text-slate/80">
-          Pré-venda de <span className="line-through">R$ 59,90</span> por R$ 39,90 · + Livro de bônus · acesso por 1 ano · certificado
+          {VIVA_DISCOUNT && <>{VIVA_DISCOUNT_LABEL}: de <span className="line-through">{VIVA_PRICE_FULL}</span> por </>}{VIVA_PRICE} ou {VIVA_INSTALLMENTS} (total {VIVA_INSTALLMENTS_TOTAL}) · + Livro de bônus · acesso por 1 ano · certificado
         </p>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import courseCover from "../../../assets/images/VivaOSeuChamado.png";
-import { UPCOMING_COURSES, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL } from "../../../data/courses";
+import { UPCOMING_COURSES, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../../../data/courses";
 
 const VIVA_LAUNCH_LABEL = VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
 
@@ -187,11 +187,14 @@ const CourseShowcase = () => {
                 <div>
                   <p className="text-2xs text-slate uppercase tracking-wider">Pré-venda · lança {VIVA_LAUNCH_LABEL}</p>
                   <p className="flex items-baseline gap-2">
-                    <span className="text-lg text-slate line-through tabular-nums">{VIVA_PRICE_FULL}</span>
+                    {VIVA_DISCOUNT && <span className="text-lg text-slate line-through tabular-nums">{VIVA_PRICE_FULL}</span>}
                     <span className="text-3xl sm:text-4xl font-bold text-mint tabular-nums">{featured.priceLabel}</span>
                   </p>
+                  <p className="text-2xs text-slate mt-0.5">
+                    {VIVA_DISCOUNT && `${VIVA_DISCOUNT_LABEL} · `}ou {VIVA_INSTALLMENTS} (total {VIVA_INSTALLMENTS_TOTAL})
+                  </p>
                   <p className="text-2xs text-golden/90 mt-0.5">
-                    🎁 + Livro de bônus · ⏱ faltam <span className="font-semibold">{daysLeft} dias</span>
+                    🎁 + Livro de bônus · ⏱ faltam <span className="font-semibold">{daysLeft} dias</span> para o lançamento
                   </p>
                 </div>
                 <Link

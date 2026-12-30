@@ -8,7 +8,7 @@ import profetaIcon  from "../../../assets/images/icons/profeta.png";
 import evangelistaIcon from "../../../assets/images/icons/evangelista.png";
 import pastorIcon from "../../../assets/images/icons/pastor.png";
 import mestreIcon from "../../../assets/images/icons/mestre.png";
-import { UPCOMING_COURSES as upcoming, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL } from "../data/courses";
+import { UPCOMING_COURSES as upcoming, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../data/courses";
 
 const VIVA_LAUNCH_LABEL = VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
 
@@ -187,8 +187,11 @@ const Cursos = () => {
                       Pré-venda · lança {VIVA_LAUNCH_LABEL}
                     </p>
                     <p className="flex items-baseline gap-2">
-                      <span className="text-base text-slate line-through tabular-nums">{VIVA_PRICE_FULL}</span>
+                      {VIVA_DISCOUNT && <span className="text-base text-slate line-through tabular-nums">{VIVA_PRICE_FULL}</span>}
                       <span className="text-2xl sm:text-3xl font-bold text-mint tabular-nums">{VIVA_PRICE}</span>
+                    </p>
+                    <p className="text-2xs text-slate mt-0.5">
+                      {VIVA_DISCOUNT && `${VIVA_DISCOUNT_LABEL} · `}ou {VIVA_INSTALLMENTS} (total {VIVA_INSTALLMENTS_TOTAL})
                     </p>
                     <p className="text-2xs text-golden/90 mt-0.5">
                       🎁 + Livro dos 5 Ministérios de bônus

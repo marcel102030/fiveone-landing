@@ -9,7 +9,10 @@ export const APOLOGETICA_PRESALE = false;
 export const APOLOGETICA_LAUNCH_DATE = new Date("2026-11-20T09:00:00-03:00");
 
 // ── Curso "Viva o seu Chamado" (Curso dos 5 Ministérios) ────────────────────
-// Pré-venda: vende AGORA por R$ 39,90 (preço cheio R$ 59,90), com a moldura de
+// Preço: R$ 39,90 para os 50 primeiros alunos, sem data de fim. A troca para o
+// preço cheio é manual, quando o Marcelo pedir: iguale VIVA_PRICE a
+// VIVA_PRICE_FULL e revise VIVA_INSTALLMENTS (e o quiz-nurture-run.ts).
+// Pré-venda: vende AGORA, com a moldura de
 // que o acesso libera no lançamento (VIVA_LAUNCH_DATE). No lançamento saem 5
 // aulas de uma vez e, depois, 1 aula nova por semana. Quem compra na pré-venda
 // ganha o Livro dos 5 Ministérios (liberado no dia do lançamento).
@@ -19,14 +22,19 @@ export const APOLOGETICA_LAUNCH_DATE = new Date("2026-11-20T09:00:00-03:00");
 export const VIVA_LAUNCHED = false;
 export const VIVA_PRESALE = true;
 export const VIVA_LAUNCH_DATE = new Date("2027-02-10T09:00:00-03:00");
-// Produto próprio na Hotmart (id 9493961), pré-venda a R$ 39,90.
+// Produto próprio na Hotmart (id 9493961).
 export const VIVA_HOTMART_URL = "https://pay.hotmart.com/Y109289455E";
 
 // Jornada Cristã: checkout próprio, separado do "Viva o seu Chamado".
 export const JORNADA_HOTMART_URL = "https://pay.hotmart.com/D106250318V";
 
-export const VIVA_PRICE = "R$ 39,90";       // preço da pré-venda (promocional)
-export const VIVA_PRICE_FULL = "R$ 59,90";  // preço cheio (riscado na pré-venda)
+export const VIVA_PRICE: string = "R$ 39,90";       // preço dos primeiros alunos
+export const VIVA_PRICE_FULL: string = "R$ 59,90";  // preço cheio (riscado)
+export const VIVA_DISCOUNT = VIVA_PRICE !== VIVA_PRICE_FULL;
+export const VIVA_DISCOUNT_LABEL = "50 primeiros alunos";
+// Parcelamento conferido no checkout da Hotmart em 30/12/2026.
+export const VIVA_INSTALLMENTS = "5x de R$ 8,83";
+export const VIVA_INSTALLMENTS_TOTAL = "R$ 44,15";
 
 // Fonte única de dados dos cursos.
 // Importada pela Home (CourseShowcase) e pela página /cursos.
