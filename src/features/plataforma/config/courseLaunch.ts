@@ -7,7 +7,7 @@
 
 export const COURSE_LAUNCH_DATES: Record<string, Date> = {
   APOLOGETICA: new Date('2026-11-20T09:00:00-03:00'),
-  VIVA_CHAMADO: new Date('2027-03-20T09:00:00-03:00'),
+  VIVA_CHAMADO: new Date('2027-02-10T09:00:00-03:00'),
 };
 
 // Acesso antecipado: e-mails que furam a trava de pré-venda (veem o conteúdo

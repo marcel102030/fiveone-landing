@@ -8,7 +8,7 @@ export const VIVA_COURSE_ID = 'VIVA_CHAMADO';
 // O teste _hotmartCourses.test.ts garante a sincronia com
 // features/plataforma/config/courseLaunch.ts e features/institucional/data/courses.ts.
 export const PRESALE_LAUNCH: Record<string, string> = {
-  [VIVA_COURSE_ID]: '2027-03-20T09:00:00-03:00',
+  [VIVA_COURSE_ID]: '2027-02-10T09:00:00-03:00',
 };
 
 // Jornada Cristã: 5 etapas. Comprar a Jornada dá direito a TODAS (matrícula nas
@@ -22,7 +22,7 @@ export function coursesForProduct(courseId: string | null): string[] {
   return courseId ? [courseId] : [];
 }
 
-/** Data de lançamento por extenso (ex.: "20 de março"), ou null se o curso não tem pré-venda. */
+/** Data de lançamento por extenso (ex.: "10 de fevereiro"), ou null se o curso não tem pré-venda. */
 export function launchDateLabel(courseId: string | null): string | null {
   const iso = courseId ? PRESALE_LAUNCH[courseId.toUpperCase()] : undefined;
   if (!iso) return null;

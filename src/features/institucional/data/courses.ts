@@ -18,7 +18,7 @@ export const APOLOGETICA_LAUNCH_DATE = new Date("2026-11-20T09:00:00-03:00");
 //    checkout da pré-venda). Sem ele, a página mostra a lista de espera.
 export const VIVA_LAUNCHED = false;
 export const VIVA_PRESALE = true;
-export const VIVA_LAUNCH_DATE = new Date("2027-03-20T09:00:00-03:00");
+export const VIVA_LAUNCH_DATE = new Date("2027-02-10T09:00:00-03:00");
 // Produto próprio na Hotmart (id 9493961), pré-venda a R$ 39,90.
 export const VIVA_HOTMART_URL = "https://pay.hotmart.com/Y109289455E";
 
