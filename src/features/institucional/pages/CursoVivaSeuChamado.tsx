@@ -9,6 +9,7 @@ import HeroArte from "../components/viva/HeroArte";
 import Ministerios from "../components/viva/Ministerios";
 import Identificacao from "../components/viva/Identificacao";
 import Jornada from "../components/viva/Jornada";
+import PdfDoTeste from "../components/viva/PdfDoTeste";
 import Calendario from "../components/viva/Calendario";
 import "../components/viva/viva.css";
 import { VIVA_LAUNCHED, VIVA_PRESALE, VIVA_LAUNCH_DATE, VIVA_HOTMART_URL, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../data/courses";
@@ -58,7 +59,7 @@ const FAQ_ITEMS: { q: string; a: ReactNode }[] = [
     : []),
   {
     q: "O que recebo comprando na pré-venda?",
-    a: `Você garante o curso${VIVA_DISCOUNT ? ` com o preço especial dos ${VIVA_DISCOUNT_LABEL} (${PRICE}; depois, ${PRICE_FULL})` : ""} e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.`,
+    a: `Você garante o curso${VIVA_DISCOUNT ? ` com o preço especial dos ${VIVA_DISCOUNT_LABEL} (${PRICE}; depois, ${PRICE_FULL})` : ""} e ganha, de bônus, o Livro dos 5 Ministérios. O PDF completo do seu resultado no teste também vem junto. No dia do lançamento (${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.`,
   },
   {
     q: "Como funciona o acesso ao curso?",
@@ -71,6 +72,10 @@ const FAQ_ITEMS: { q: string; a: ReactNode }[] = [
   {
     q: "Preciso ter feito o Teste dos 5 Ministérios?",
     a: "Não é obrigatório, mas ajuda muito. Se ainda não fez, faça primeiro. É grátis, e você já começa o curso com uma ideia do seu dom.",
+  },
+  {
+    q: "Como recebo o PDF do meu teste?",
+    a: "Se você já fez o teste, ele chega no seu e-mail quando o pagamento é confirmado. Use na compra o mesmo e-mail do teste. Se ainda não fez, faça quando quiser e baixe o PDF na área do aluno. Ele é só seu, feito com as suas respostas, e não substitui os PDFs de apoio dos módulos nem o Livro dos 5 Ministérios.",
   },
   {
     q: "Como funciona a garantia?",
@@ -247,6 +252,9 @@ function PurchaseCard() {
       </BuyButton>
       <p className="mt-3 text-center text-xs text-slate">
         Pix, cartão ou boleto. Pagamento pela Hotmart.
+      </p>
+      <p className="mt-4 flex items-start gap-2 text-sm text-slate-light">
+        <CheckIcon /> Já inclui o PDF completo do seu resultado no Teste dos 5 Ministérios
       </p>
 
       {PRESALE && (
@@ -450,7 +458,7 @@ const CursoVivaSeuChamado = () => {
                 <span className="block mt-1 text-base font-normal text-slate-light">No celular ou no computador</span>
               </p>
             </div>
-            <Item titulo="PDF em cada módulo" icone={<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>} />
+            <Item titulo="PDF de apoio em cada módulo" icone={<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>} />
             <Item titulo="Certificado" icone={<><circle cx="12" cy="9" r="6" /><path d="M8.5 14 7 22l5-3 5 3-1.5-8" /></>} />
             <Item titulo="Acesso por 1 ano" icone={<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>} />
             {PRESALE ? (
@@ -458,6 +466,7 @@ const CursoVivaSeuChamado = () => {
             ) : (
               <Item titulo="Uma aula por semana" icone={<><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></>} />
             )}
+            <PdfDoTeste />
           </div>
         </div>
       </section>
