@@ -55,6 +55,13 @@ const ROUTE_META: Record<string, RouteMeta> = {
     url: `${SITE}/cursos/apologetica`,
     image: `${SITE}/assets/og-cursos.jpg`,
   },
+  "/cursos/viva-o-seu-chamado": {
+    title: "Viva o seu Chamado | Curso dos 5 Ministérios",
+    description:
+      "21 aulas para estudar os 5 ministérios de Efésios 4, entender qual é o seu dom e servir com ele em casa, na igreja e no trabalho.",
+    url: `${SITE}/cursos/viva-o-seu-chamado`,
+    image: `${SITE}/assets/og-viva-o-seu-chamado.jpg`,
+  },
   "/contato": {
     title: "Contato | Five One",
     description:

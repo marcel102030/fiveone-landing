@@ -171,11 +171,15 @@ function AppContent() {
     isIgrejasStandalone ||
     isRedeDomain;
 
+  // Página de venda: cabeçalho próprio (logo + "Já sou aluno"), sem o menu do
+  // site nem a seta de voltar ao topo. O rodapé continua.
+  const isSalesPage = location.pathname.replace(/\/+$/, "") === "/cursos/viva-o-seu-chamado";
+
   return (
     <>
       <ScrollToTopOnMount />
-      <div className={`app ${hideLayout ? "plataforma-mode no-navbar-padding" : ""}`}>
-        {!hideLayout && <Navbar />}
+      <div className={`app ${hideLayout ? "plataforma-mode no-navbar-padding" : isSalesPage ? "no-navbar-padding pb-20 lg:pb-0 bg-navy-light" : ""}`}>
+        {!hideLayout && !isSalesPage && <Navbar />}
         <main>
           <ErrorBoundary scope="route">
           <Suspense fallback={<PageLoader label="Carregando…" />}>
@@ -417,7 +421,7 @@ function AppContent() {
           </Suspense>
           </ErrorBoundary>
         </main>
-        {!isRedeSitePage && <ScrollToTop />}
+        {!isRedeSitePage && !isSalesPage && <ScrollToTop />}
         {!hideLayout && !isInviteTest && <Footer />}
       </div>
       {/* Banner de instalação do app apenas na plataforma (aluno logado) */}

@@ -162,7 +162,7 @@ const Cursos = () => {
                   </li>
                   <li className="flex items-start gap-2.5 text-sm text-slate-light">
                     <CheckIcon />
-                    <span>Acesso por 1 ano + comunidade de alunos</span>
+                    <span>Acesso por 1 ano</span>
                   </li>
                 </ul>
 
