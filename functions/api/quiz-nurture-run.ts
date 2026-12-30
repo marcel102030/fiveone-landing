@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { launchDateLabel, VIVA_COURSE_ID } from './_hotmartCourses';
 
 // O1 — Régua de nutrição pós-resultado.
 // POST /api/quiz-nurture-run  (protegido por segredo — chamado por um cron externo)
@@ -12,11 +13,12 @@ const BATCH_LIMIT = 50; // e-mails por execução (folga p/ o volume atual)
 
 // ── Pré-venda "Viva o seu Chamado" (espelha src/.../data/courses.ts) ─────────
 // Como esta é uma Cloudflare Function, não importamos o courses.ts (ele puxa
-// imagens). Ao mudar preço/data lá, atualize aqui também.
+// imagens). Ao mudar o preço lá, atualize aqui também. A data vem de
+// _hotmartCourses.ts, e um teste confere se ela bate com a do site.
 const VIVA_URL = `${SITE}/cursos/viva-o-seu-chamado`;
 const VIVA_PRICE = 'R$ 39,90';
 const VIVA_PRICE_FULL = 'R$ 59,90';
-const VIVA_LAUNCH_LABEL = '9 de setembro';
+const VIVA_LAUNCH_LABEL = launchDateLabel(VIVA_COURSE_ID);
 
 // ── Instagram do Marcelo (conversão em seguidores) ───────────────────────────
 const IG_URL = 'https://instagram.com/marcelojunior.fiveone';

@@ -710,7 +710,7 @@ function ResultScreen({ result, name }: { result: MaturityResult; name: string }
       {/* CTAs */}
       <div className="mt-8 flex flex-col gap-3">
         <a
-          href={`https://escolafiveone.com/curso/${stage.key.toUpperCase()}/modulos`}
+          href={`https://fiveonemovement.com/curso/${stage.key.toUpperCase()}/modulos`}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full text-balance rounded-xl bg-mint px-4 py-4 text-center text-[0.95rem] font-bold leading-snug text-navy shadow-mint transition hover:bg-mint/90 sm:px-6 sm:text-base"

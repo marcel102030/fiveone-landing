@@ -11,7 +11,7 @@ import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import { getCourseLaunchDate, hasEarlyAccess } from '../config/courseLaunch';
 import CourseLockScreen from '../components/CourseLockScreen';
 import CourseAccessScreen from '../components/CourseAccessScreen';
-import { useCourseAccess } from '../hooks/useCourseAccess';
+import { STANDALONE_SALES_PAGES, useCourseAccess } from '../hooks/useCourseAccess';
 import { computeLessonGates, LessonGate } from '../services/lessonGating';
 import { JORNADA_STAGES, stageNumberOf } from '../services/stageGating';
 
@@ -223,7 +223,16 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const earlyAccess = hasEarlyAccess(courseId, getCurrentUserId() || authEmail);
   const launchDate = getCourseLaunchDate(courseId);
   const courseLocked = !!launchDate && Date.now() < launchDate.getTime() && !isAdmin && !earlyAccess;
-  if (courseLocked && launchDate) {
+  // Quem não comprou vê a tela de compra, e não a de "vaga garantida".
+  if (access.status === 'not_bought') {
+    return (
+      <>
+        <Header />
+        <CourseAccessScreen variant="buy" courseName={courseName} salesUrl={STANDALONE_SALES_PAGES[courseId]} />
+      </>
+    );
+  }
+  if (courseLocked && launchDate && access.status !== 'loading') {
     return (
       <>
         <Header />
@@ -238,14 +247,6 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
       <>
         <Header />
         <div className="min-h-screen bg-navy flex items-center justify-center text-sm text-slate">Verificando acesso…</div>
-      </>
-    );
-  }
-  if (access.status === 'not_bought') {
-    return (
-      <>
-        <Header />
-        <CourseAccessScreen variant="buy" courseName={courseName} />
       </>
     );
   }

@@ -13,6 +13,15 @@ import {
   StageGate,
 } from '../services/stageGating';
 
+/** Cursos vendidos à parte da Jornada → página de vendas de cada um. */
+export const STANDALONE_SALES_PAGES: Record<string, string> = {
+  VIVA_CHAMADO: 'https://fiveonemovement.com/cursos/viva-o-seu-chamado',
+};
+
+export function isStandaloneCourse(courseId: string): boolean {
+  return courseId in STANDALONE_SALES_PAGES;
+}
+
 export type CourseAccess =
   | { status: 'loading' }
   | { status: 'not_bought' }
@@ -35,7 +44,17 @@ export function useCourseAccess(courseId: string): CourseAccess {
     let cancelled = false;
     const uid = getCurrentUserId() || authEmail || profile?.email || null;
 
-    // Cursos fora da Jornada: sem trava.
+    // Curso avulso vendido à parte: exige matrícula nele (o webhook cria).
+    if (isStandaloneCourse(courseId)) {
+      if (isAdmin) { setAccess({ status: 'ok' }); return; }
+      if (!uid) { setAccess({ status: 'not_bought' }); return; }
+      setAccess({ status: 'loading' });
+      getEnrollments(uid)
+        .then((enrolled) => { if (!cancelled) setAccess({ status: enrolled.includes(courseId) ? 'ok' : 'not_bought' }); })
+        .catch(() => { if (!cancelled) setAccess({ status: 'not_bought' }); });
+      return () => { cancelled = true; };
+    }
+    // Demais cursos fora da Jornada: sem trava.
     if (!isJornadaCourse(courseId)) { setAccess({ status: 'ok' }); return; }
     // Admin não precisa ter comprado, MAS ainda vê o drip de etapas (pra testar
     // a experiência real do aluno). Sem usuário e sem ser admin → "compre".

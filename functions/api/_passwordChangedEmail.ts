@@ -15,7 +15,7 @@ export type PasswordChangedEmail = {
 };
 
 const SUPPORT_EMAIL = 'escolafiveone@gmail.com';
-const LOGIN_URL = 'https://escolafiveone.com/login-aluno';
+const LOGIN_URL = 'https://fiveonemovement.com/login-aluno';
 
 export function buildPasswordChangedEmail(p: PasswordChangedEmailParams): PasswordChangedEmail {
   const name = (p.name || '').toString().trim();
@@ -80,7 +80,7 @@ function renderHtml({ firstName, whenLabel }: { firstName: string; whenLabel: st
         <a href="${LOGIN_URL}" style="display:inline-block;background:${MINT};color:${NAVY};text-decoration:none;padding:15px 36px;border-radius:100px;font-size:15px;font-weight:800;">Acessar a Escola Five One →</a>
       </td></tr>
     </table>
-    <p style="margin:10px 0 0;color:#9ca3af;font-size:12px;text-align:center;">escolafiveone.com</p>
+    <p style="margin:10px 0 0;color:#9ca3af;font-size:12px;text-align:center;">fiveonemovement.com</p>
   </td></tr>
 
   <tr><td style="background:#fff7ed;padding:20px 32px;border:1px solid #fed7aa;">

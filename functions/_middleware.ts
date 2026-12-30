@@ -98,17 +98,8 @@ export const onRequest = async (ctx: {
     return Response.redirect(dest, 301);
   }
 
-  // ── fiveonemovement.com: rotas da plataforma → redirect para escolafiveone.com ──
-  if (url.hostname === "fiveonemovement.com") {
-    const isPlatformOnlyPath =
-      path === "/login-aluno" ||
-      path === "/esqueci-senha" ||
-      path === "/redefinir-senha" ||
-      path.startsWith("/plataforma");
-    if (isPlatformOnlyPath) {
-      return Response.redirect("https://escolafiveone.com" + path + url.search, 302);
-    }
-  }
+  // A plataforma do aluno roda no próprio fiveonemovement.com: o domínio
+  // escolafiveone.com expirou em 20/10/2026. O bloco abaixo só vale se ele voltar.
 
   // ── escolafiveone.com → só serve rotas da plataforma ──────────────────────
   if (url.hostname === "escolafiveone.com") {
