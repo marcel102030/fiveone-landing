@@ -11,6 +11,7 @@ import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import { getCourseLaunchDate, hasEarlyAccess } from '../config/courseLaunch';
 import CourseLockScreen from '../components/CourseLockScreen';
 import CourseBonusCard from '../components/CourseBonusCard';
+import ResultPdfCard from '../components/ResultPdfCard';
 import CourseAccessScreen from '../components/CourseAccessScreen';
 import { STANDALONE_SALES_PAGES, useCourseAccess } from '../hooks/useCourseAccess';
 import { computeLessonGates, LessonGate } from '../services/lessonGating';
@@ -237,7 +238,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
     return (
       <>
         <Header />
-        <CourseLockScreen courseName={courseName} launchDate={launchDate} bonus={<CourseBonusCard courseId={courseId} />} />
+        <CourseLockScreen courseName={courseName} launchDate={launchDate} bonus={<div className="space-y-4"><ResultPdfCard courseId={courseId} /><CourseBonusCard courseId={courseId} /></div>} />
       </>
     );
   }
@@ -366,6 +367,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                   </button>
                 )}
               </div>
+              <ResultPdfCard courseId={courseId} />
               <CourseBonusCard courseId={courseId} isAdmin={isAdmin} />
             </aside>
 

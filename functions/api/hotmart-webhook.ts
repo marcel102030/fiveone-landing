@@ -13,7 +13,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { buildWelcomeEmail } from './_welcomeEmail';
 import { sendResultEmail, type ScoreItem } from './_quizEmail';
-import { coursesForProduct, parseOrderDate, presaleLaunchLabel } from './_hotmartCourses';
+import { coursesForProduct, parseOrderDate, presaleLaunchLabel, VIVA_COURSE_ID } from './_hotmartCourses';
+import { checkoutToken, deliverResultPdfWithCourse, likeExact, revokeResultPdf } from './_courseResultPdf';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -195,6 +196,7 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
         await admin.from('platform_purchase')
           .update({ status: revokeStatus, hotmart_event: event, refunded_at: new Date().toISOString(), updated_at: new Date().toISOString() })
           .eq('hotmart_transaction', transaction);
+        if (courses.includes(VIVA_COURSE_ID)) await revokeResultPdf(admin, transaction);
       }
       return new Response(JSON.stringify({ ok: true, revoked: true, event, course: courseId }), {
         status: 200, headers: { 'content-type': 'application/json', ...CORS },
@@ -313,8 +315,13 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
       emailSent = await sendWelcomeEmail({ env, to: email, name, user: email, password, course: courseTitle, launchLabel });
     }
 
+    // ── 8) O curso já inclui o PDF do resultado do teste ────────────────────
+    const resultPdf = courses.includes(VIVA_COURSE_ID)
+      ? await deliverResultPdfWithCourse({ admin, env, purchase, email, name, transaction })
+      : undefined;
+
     return new Response(
-      JSON.stringify({ ok: true, created: createdAccount, enrolled: courses, emailSent }),
+      JSON.stringify({ ok: true, created: createdAccount, enrolled: courses, emailSent, resultPdf }),
       { status: 200, headers: { 'content-type': 'application/json', ...CORS } }
     );
   } catch (e: any) {
@@ -347,10 +354,7 @@ async function handleQuizPdfPurchase(args: {
   }
 
   // Token do resultado passado no checkout (src/sck).
-  const purchaseAny = (payload.data?.purchase ?? {}) as any;
-  const token = String(
-    purchaseAny?.tracking?.source || purchaseAny?.sck || purchaseAny?.tracking?.sck || ''
-  ).trim();
+  const token = checkoutToken(payload.data?.purchase);
 
   // 1) acha o registro: por token (preferido) ou pelo e-mail do comprador.
   let row: any = null;
@@ -361,7 +365,7 @@ async function handleQuizPdfPurchase(args: {
   if (!row && email) {
     const { data } = await admin
       .from('quiz_pdf').select('*')
-      .ilike('person_email', email)
+      .ilike('person_email', likeExact(email))
       .order('created_at', { ascending: false })
       .limit(1);
     row = data && data.length ? data[0] : null;

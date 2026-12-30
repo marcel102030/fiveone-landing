@@ -1,0 +1,84 @@
+/* Oferta do curso no fim do teste. A cena usa a arte da página de venda, com o
+   PDF da pessoa na frente. Celular primeiro; em telas largas, duas colunas. */
+.oferta { width: 100%; max-width: 460px; margin: 0 auto; }
+.oferta p, .oferta-aluno p { margin-bottom: 0; }
+.oferta-card { overflow: hidden; border-radius: 28px; background: #0c1f3a; border: 1px solid rgba(100, 255, 218, 0.3); }
+
+.oferta-cena { position: relative; height: 310px; overflow: hidden; }
+.oferta-multidao { position: absolute; top: -70px; left: -34%; width: 150%; max-width: none; }
+.oferta-luz { position: absolute; left: 26%; top: 0; width: 95%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(100, 255, 218, 0.34), transparent); }
+.oferta-marcelo { position: absolute; right: -13%; bottom: -34px; width: 80%; max-width: none; height: auto; }
+.oferta-sombra { position: absolute; inset: 0; background: linear-gradient(to top, #0c1f3a 2%, transparent 42%); }
+
+.oferta-pdf {
+  width: 138px; padding: 14px 12px 16px; border-radius: 8px; text-align: left;
+  background: #0d1b2a; border: 1px solid rgba(100, 255, 218, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 5px 5px 0 -1px #17324c, 6px 6px 0 -1px rgba(100, 255, 218, 0.3);
+}
+.oferta-cena .oferta-pdf { position: absolute; left: 22px; bottom: 54px; rotate: -7deg; }
+.oferta-selo {
+  position: absolute; left: 34px; bottom: 14px; padding: 7px 14px; border-radius: 999px;
+  background: #64ffda; color: #0a192f; font-size: 14px; font-weight: 700; line-height: 1.2;
+}
+.oferta-texto { padding: 14px 20px 22px; text-align: left; }
+
+.oferta-comprar {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding: 14px 18px;
+  border: 0; border-radius: 14px; background: #64ffda; color: #0a192f; font-size: 18px; font-weight: 700;
+  line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; box-shadow: 0 10px 30px -10px rgba(100, 255, 218, 0.6);
+}
+.oferta-comprar:hover { background: #8bffe4; }
+.oferta-link { display: block; padding: 12px 0 0; text-align: center; font-size: 15px; color: #64ffda; text-decoration: underline; text-underline-offset: 4px; }
+
+.oferta-so-pdf {
+  margin-top: 14px; padding: 18px 20px; border-radius: 20px; text-align: left;
+  display: flex; flex-direction: column; gap: 14px; border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.oferta-pdf-botao {
+  flex-shrink: 0; min-height: 48px; padding: 12px 18px; border-radius: 12px; background: transparent;
+  border: 1.5px solid rgba(100, 255, 218, 0.6); color: #64ffda; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.oferta-pdf-botao:hover { background: rgba(100, 255, 218, 0.1); }
+.oferta-pdf-botao:disabled { opacity: 0.6; cursor: wait; }
+.oferta :is(a, button):focus-visible, .oferta-aluno button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.oferta-aluno {
+  width: 100%; max-width: 460px; margin: 0 auto; padding: 24px 20px; border-radius: 24px; text-align: left;
+  display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center;
+  background: #0c1f3a; border: 1px solid rgba(100, 255, 218, 0.3);
+}
+@media (max-width: 380px) { .oferta-aluno { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+
+@media (min-width: 900px) {
+  .oferta { max-width: 960px; }
+  .oferta-card { display: grid; grid-template-columns: 46% 1fr; }
+  .oferta-cena { height: auto; min-height: 600px; }
+  .oferta-multidao { top: -40px; left: -62%; width: 230%; }
+  .oferta-luz { left: 6%; top: 12%; width: 110%; }
+  .oferta-marcelo { width: 112%; right: -22%; bottom: 0; }
+  .oferta-sombra { background: linear-gradient(to left, #0c1f3a 0%, transparent 22%), linear-gradient(to top, #0c1f3a 0%, transparent 34%); }
+  .oferta-cena .oferta-pdf { left: 34px; bottom: 74px; scale: 1.3; transform-origin: 0 100%; }
+  .oferta-selo { left: 56px; bottom: 36px; font-size: 16px; }
+  .oferta-texto { padding: 32px 36px 30px; }
+  .oferta-so-pdf { flex-direction: row; align-items: center; justify-content: space-between; padding: 20px 28px; }
+}
+
+/* O PDF entra na cena quando a oferta aparece na tela; depois as barras crescem. */
+@media (prefers-reduced-motion: no-preference) {
+  .oferta[data-visivel="false"] .oferta-pdf { opacity: 0; }
+  .oferta[data-visivel="true"] .oferta-pdf { animation: oferta-entra 0.8s 0.15s cubic-bezier(0.2, 0.9, 0.25, 1.1) both; }
+  .oferta[data-visivel="true"] .oferta-barra { animation: oferta-cresce 0.7s calc(0.7s + var(--i) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 0 50%; }
+  .oferta[data-visivel="false"] .oferta-selo { opacity: 0; }
+  .oferta[data-visivel="true"] .oferta-selo { animation: oferta-selo 0.45s 1.2s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+  .oferta-luz { animation: viva-pulsa 5s ease-in-out infinite; }
+}
+@keyframes oferta-entra { from { opacity: 0; transform: translate(-60px, 50px) rotate(-16deg); } }
+@keyframes oferta-cresce { from { transform: scaleX(0); } }
+@keyframes oferta-selo { from { opacity: 0; transform: scale(0.7); } }
+
+.oferta-no-resultado { max-width: 960px; margin: 2.5rem auto 0; }
+.oferta-no-resultado > h2 { margin: 0 0 1.25rem; text-align: center; font-size: 1.75rem; line-height: 1.2; color: #e6f1ff; text-wrap: balance; }
+.product-cards.product-cards-2 { max-width: 640px; margin-inline: auto; }
+@media (min-width: 721px) { .product-cards.product-cards-2 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 899px) { .gate-card { padding-inline: 0; } .oferta-no-resultado { padding-inline: 12px; } }
+@media (max-width: 379px) { .oferta-comprar { font-size: 16px; padding-inline: 10px; } }
