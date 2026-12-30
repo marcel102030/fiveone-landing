@@ -8,6 +8,17 @@ export default defineConfig({
   // aninhadas como /insights/:slug e /cursos/apologetica funcionarem em
   // acesso direto. Com "" (relativo), ./assets quebrava em sub-rotas.
   base: "/",
+  build: {
+    rollupOptions: {
+      output: {
+        // "v2-": em 30/12/2026 a CDN guardou o index.html no lugar de um .js por
+        // 1 ano. Trocar o prefixo dá nomes novos e abandona cópias ruins.
+        entryFileNames: "assets/v2-[name]-[hash].js",
+        chunkFileNames: "assets/v2-[name]-[hash].js",
+        assetFileNames: "assets/v2-[name]-[hash][extname]",
+      },
+    },
+  },
   server: {
     proxy: {
       "/api": {
