@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/HM8rzV4WIK6CAqcxBwCbUn';
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/KgeLc1mcfzOKkhstaYPHI7';
 
 function useCountdown(target: Date) {
   const calc = () => {
