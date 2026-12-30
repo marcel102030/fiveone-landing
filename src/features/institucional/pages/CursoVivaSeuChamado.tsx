@@ -108,7 +108,15 @@ const INCLUDED = [
   "Certificado de conclusão",
 ];
 
-const FAQ_ITEMS = [
+// Garantia: 30 dias pela Hotmart, contados da compra. Quem compra na pré-venda
+// pode pedir até PRESALE_REFUND_LABEL; depois dos 30 dias o Marcelo devolve à mão
+// (a Hotmart permite até 60 dias depois da compra).
+const PRESALE_REFUND_LABEL = "17 de fevereiro";
+const REFUND_WHATSAPP_URL =
+  "https://wa.me/5583989004764?text=" +
+  encodeURIComponent("Olá! Quero pedir o reembolso do curso Viva o seu Chamado.");
+
+const FAQ_ITEMS: { q: string; a: ReactNode }[] = [
   ...(VIVA_DISCOUNT
     ? [
         {
@@ -135,7 +143,23 @@ const FAQ_ITEMS = [
   },
   {
     q: "Como funciona a garantia?",
-    a: "Você tem 7 dias, contados a partir da compra, para pedir o reembolso pela Hotmart e receber de volta todo o valor pago.",
+    a: (
+      <>
+        Você tem 30 dias, contados a partir da compra, para pedir o reembolso pela
+        Hotmart e receber de volta todo o valor pago.
+        {VIVA_PRESALE && !VIVA_LAUNCHED && (
+          <>
+            {" "}Se comprar na pré-venda, você pode pedir até {PRESALE_REFUND_LABEL}, uma
+            semana depois das primeiras aulas. Se os 30 dias já tiverem passado, peça
+            pelo WhatsApp{" "}
+            <a href={REFUND_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="text-mint underline">
+              (83) 98900-4764
+            </a>
+            .
+          </>
+        )}
+      </>
+    ),
   },
   {
     q: "Recebo certificado ao terminar?",
@@ -178,7 +202,7 @@ const PlayIcon = () => (
 
 // ── Sub-componentes ───────────────────────────────────────────────────────────
 
-function FAQItem({ q, a }: { q: string; a: string }) {
+function FAQItem({ q, a }: { q: string; a: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border-b border-slate/10 last:border-b-0">
@@ -365,6 +389,9 @@ function PurchaseCard() {
           </div>
           <p className="mt-4 flex items-start gap-2 text-sm text-slate-light">
             <CheckIcon /> Quem compra na pré-venda ganha o Livro dos 5 Ministérios
+          </p>
+          <p className="mt-2 flex items-start gap-2 text-sm text-slate-light">
+            <CheckIcon /> Reembolso garantido até {PRESALE_REFUND_LABEL}
           </p>
         </div>
       )}
