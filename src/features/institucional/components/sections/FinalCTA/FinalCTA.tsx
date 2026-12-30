@@ -34,7 +34,7 @@ const FinalCTA = () => {
             to="/cursos/viva-o-seu-chamado"
             className="group inline-flex items-center justify-center gap-2 px-7 py-4 bg-mint text-navy font-semibold rounded-xl shadow-mint hover:shadow-mint-strong hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
           >
-            Quero — Viva o seu Chamado
+            Conhecer o Viva o seu Chamado
             <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
               <path d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" />
             </svg>
@@ -48,7 +48,7 @@ const FinalCTA = () => {
         </div>
 
         <p className="mt-7 text-xs sm:text-sm text-slate/80">
-          {VIVA_DISCOUNT && <>{VIVA_DISCOUNT_LABEL}: de <span className="line-through">{VIVA_PRICE_FULL}</span> por </>}{VIVA_PRICE} ou {VIVA_INSTALLMENTS} (total {VIVA_INSTALLMENTS_TOTAL}) · + Livro de bônus · acesso por 1 ano · certificado
+          {VIVA_DISCOUNT && `${VIVA_DISCOUNT_LABEL}: `}{VIVA_PRICE} ou {VIVA_INSTALLMENTS} (total {VIVA_INSTALLMENTS_TOTAL}){VIVA_DISCOUNT && ` · depois, ${VIVA_PRICE_FULL}`} · + Livro de bônus · acesso por 1 ano · certificado
         </p>
       </div>
     </section>
