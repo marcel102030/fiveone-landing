@@ -92,6 +92,18 @@ export const onRequest = async (ctx: {
   let path = url.pathname.replace(/\/+$/, "");
   if (path === "") path = "/";
 
+  // ── Arquivo de build que não existe (ou ainda não chegou neste ponto da CDN
+  // durante uma publicação): sem isto a Pages devolve o index.html com o cache
+  // "immutable" de /assets/*, e o site fica em branco para quem recebe a cópia.
+  if (path.startsWith("/assets/")) {
+    const asset = await next();
+    if (!(asset.headers.get("content-type") || "").includes("text/html")) return asset;
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+
   // ── Renomeado: /insights → /para-ler (301 preserva SEO e links antigos) ────
   if (path === "/insights" || path.startsWith("/insights/")) {
     const dest = `${url.origin}/para-ler${path.slice("/insights".length)}${url.search}`;
