@@ -23,7 +23,7 @@ describe('data de lançamento', () => {
   });
   it('aparece no e-mail só antes do lançamento', () => {
     const t = new Date(PRESALE_LAUNCH[VIVA_COURSE_ID]).getTime();
-    expect(presaleLaunchLabel(VIVA_COURSE_ID, t - 1)).toBe('20 de março');
+    expect(presaleLaunchLabel(VIVA_COURSE_ID, t - 1)).toBe('10 de fevereiro');
     expect(presaleLaunchLabel(VIVA_COURSE_ID, t)).toBeNull();
     expect(presaleLaunchLabel('DESCOBERTA', t - 1)).toBeNull();
   });
