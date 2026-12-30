@@ -28,7 +28,7 @@ export function buildWelcomeEmail(p: WelcomeEmailParams): WelcomeEmail {
   const name = (p.name || '').toString().trim();
   const user = String(p.user || '').trim();
   const password = String(p.password || '').trim();
-  const loginUrl = withUtm('https://escolafiveone.com/login-aluno', p.campaign || 'welcome');
+  const loginUrl = withUtm('https://fiveonemovement.com/login-aluno', p.campaign || 'welcome');
   const launchLabel = (p.launchLabel || '').toString().trim() || null;
 
   const firstName = name.split(' ')[0] || name;
@@ -137,7 +137,7 @@ function renderHtml({ name, user, password, loginUrl, course, launchLabel }: { n
         </a>
       </td></tr>
     </table>
-    <p style="margin:10px 0 0;color:#9ca3af;font-size:12px;text-align:center;">escolafiveone.com</p>
+    <p style="margin:10px 0 0;color:#9ca3af;font-size:12px;text-align:center;">fiveonemovement.com</p>
   </td></tr>
 
   <!-- PRÓXIMOS PASSOS -->
@@ -151,12 +151,12 @@ function renderHtml({ name, user, password, loginUrl, course, launchLabel }: { n
       </tr>
       <tr>
         <td style="padding:6px 0;color:#4b5563;font-size:13px;line-height:1.5;">
-          <span style="color:${MINT};font-weight:700;margin-right:8px;">2.</span>${presale ? 'Guarde suas <strong>credenciais</strong> (acima) com segurança para o lançamento' : 'Acesse <strong>escolafiveone.com</strong> e faça seu login'}
+          <span style="color:${MINT};font-weight:700;margin-right:8px;">2.</span>${presale ? 'Guarde suas <strong>credenciais</strong> (acima) com segurança para o lançamento' : 'Acesse <strong>fiveonemovement.com</strong> e faça seu login'}
         </td>
       </tr>
       <tr>
         <td style="padding:6px 0;color:#4b5563;font-size:13px;line-height:1.5;">
-          <span style="color:${MINT};font-weight:700;margin-right:8px;">3.</span>${presale ? `Em <strong>${escapeHtml(launchLabel || '')}</strong>, acesse <strong>escolafiveone.com</strong> — suas aulas estarão liberadas` : 'Vá em <strong>Perfil</strong> e altere sua senha'}
+          <span style="color:${MINT};font-weight:700;margin-right:8px;">3.</span>${presale ? `Em <strong>${escapeHtml(launchLabel || '')}</strong>, acesse <strong>fiveonemovement.com</strong> — suas aulas estarão liberadas` : 'Vá em <strong>Perfil</strong> e altere sua senha'}
         </td>
       </tr>
       <tr>
@@ -201,9 +201,9 @@ function renderText({ name, user, password, loginUrl, course, launchLabel }: { n
     `1. Entre no nosso grupo do WhatsApp: ${WHATSAPP_GROUP_URL}`,
     presale
       ? '2. Guarde suas credenciais com segurança para o lançamento'
-      : '2. Acesse escolafiveone.com e faça seu login',
+      : '2. Acesse fiveonemovement.com e faça seu login',
     presale
-      ? `3. Em ${launchLabel}, acesse escolafiveone.com — suas aulas estarão liberadas`
+      ? `3. Em ${launchLabel}, acesse fiveonemovement.com — suas aulas estarão liberadas`
       : '3. Vá em Perfil e altere sua senha',
     presale
       ? `4. Comece sua jornada em "${course}" assim que abrir`

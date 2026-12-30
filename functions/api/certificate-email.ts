@@ -66,9 +66,8 @@ export const onRequest = async (ctx: { request: Request; env: Env }) => {
       );
     }
 
-    // Certificado é página da plataforma → escolafiveone.com (não o SITE_URL
-    // institucional, que aponta para fiveonemovement.com).
-    const site = 'https://escolafiveone.com';
+    // Certificado é página da plataforma → fiveonemovement.com
+    const site = 'https://fiveonemovement.com';
     const certUrl = `${site}/certificado/${verifyCode}`;
     const from =
       env.RESEND_FROM_ALUNO?.trim() || 'Five One <no-reply@fiveonemovement.com>';
