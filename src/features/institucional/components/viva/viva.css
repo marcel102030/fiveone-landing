@@ -1,0 +1,58 @@
+/* Animações e posições da página de venda "Viva o seu Chamado".
+   Tudo o que se move fica desligado para quem pede menos movimento. */
+
+/* ── Arte do topo ─────────────────────────────── */
+.viva-arte { position: absolute; inset: 0 0 auto 0; height: 500px; overflow: hidden; }
+.viva-multidao { position: absolute; top: -84px; left: -31%; width: 132%; max-width: none; }
+.viva-luz {
+  position: absolute; left: 30%; top: 60px; width: 100%; aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgba(100, 255, 218, 0.32), transparent);
+}
+.viva-marcelo { position: absolute; left: 32%; top: 122px; width: 88%; max-width: none; }
+.viva-sombra {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, #0a192f 16%, rgba(10, 25, 47, 0.86) 32%, transparent 58%),
+    linear-gradient(to bottom, rgba(10, 25, 47, 0.75), transparent 22%);
+}
+.viva-topo-texto { padding-top: 352px; }
+
+@media (min-width: 640px) {
+  /* Medidas em relação à própria arte (cqw/cqh): a figura iluminada fica à
+     esquerda e o Marcelo à direita em qualquer proporção de tela. */
+  .viva-arte { inset: 0 auto 0 0; width: 54%; height: auto; container-type: size; }
+  .viva-multidao {
+    --w: max(118cqw, 77cqh);
+    width: var(--w); left: calc(40cqw - 0.573 * var(--w)); top: calc(26cqh - 0.464 * var(--w));
+  }
+  .viva-luz { left: 28%; top: 20%; width: 80%; }
+  .viva-marcelo { left: auto; right: -2%; top: auto; bottom: 0; width: clamp(46cqh, 72cqw, 66cqh); }
+  .viva-sombra {
+    background: linear-gradient(to left, #0a192f 2%, transparent 30%),
+      linear-gradient(to top, #0a192f 0%, transparent 34%),
+      linear-gradient(to bottom, rgba(10, 25, 47, 0.8), transparent 18%);
+  }
+  .viva-topo-texto { padding-top: 104px; }
+}
+
+/* ── Ícone do ministério pintado com a cor do dom ─ */
+.viva-icone {
+  display: block; background: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+}
+
+/* ── Movimento ────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .viva-multidao { animation: viva-aproxima 24s ease-in-out infinite alternate; transform-origin: 50% 45%; }
+  .viva-luz { animation: viva-pulsa 5s ease-in-out infinite; }
+  .viva-marcelo { animation: viva-sobe 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .viva-titulo { animation: viva-abre 0.9s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .viva-troca { animation: viva-troca 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .viva-aula { transition: background-color 0.35s, transform 0.35s; transition-delay: calc(var(--i) * 70ms); }
+  .viva-aula[data-acesa="false"] { transform: scale(0.6); }
+}
+@keyframes viva-aproxima { to { transform: scale(1.07); } }
+@keyframes viva-pulsa { 50% { opacity: 0.55; } }
+@keyframes viva-sobe { from { opacity: 0; transform: translateY(36px); } }
+@keyframes viva-abre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes viva-troca { from { opacity: 0; transform: translateY(12px); } }
