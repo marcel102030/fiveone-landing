@@ -29,7 +29,7 @@ export const VIVA_HOTMART_URL = "https://pay.hotmart.com/Y109289455E";
 export const JORNADA_HOTMART_URL = "https://pay.hotmart.com/D106250318V";
 
 export const VIVA_PRICE: string = "R$ 39,90";       // preço dos primeiros alunos
-export const VIVA_PRICE_FULL: string = "R$ 59,90";  // preço cheio (riscado)
+export const VIVA_PRICE_FULL: string = "R$ 59,90";  // preço depois dos primeiros alunos
 export const VIVA_DISCOUNT = VIVA_PRICE !== VIVA_PRICE_FULL;
 export const VIVA_DISCOUNT_LABEL = "50 primeiros alunos";
 // Parcelamento conferido no checkout da Hotmart em 30/12/2026.

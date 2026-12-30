@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import courseCover from "../assets/images/VivaOSeuChamado.png";
+import VivaCard from "../components/viva/VivaCard";
 import imgProximosCursos from "../assets/images/ProximosCursos.png";
 import imgNossosCursos from "../assets/images/NossosCursos.png";
 import apostoloIcon from "../../../assets/images/icons/apostolo.png";
@@ -8,43 +8,7 @@ import profetaIcon  from "../../../assets/images/icons/profeta.png";
 import evangelistaIcon from "../../../assets/images/icons/evangelista.png";
 import pastorIcon from "../../../assets/images/icons/pastor.png";
 import mestreIcon from "../../../assets/images/icons/mestre.png";
-import { UPCOMING_COURSES as upcoming, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../data/courses";
-
-const VIVA_LAUNCH_LABEL = VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
-
-const CheckIcon = () => (
-  <svg className="w-4 h-4 text-mint shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
-
-const ClockIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
-  </svg>
-);
-
-const PlayIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-    <polygon points="5 3 19 12 5 21 5 3" />
-  </svg>
-);
-
-const GlobeIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <circle cx="12" cy="12" r="10" />
-    <line x1="2" y1="12" x2="22" y2="12" />
-    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-  </svg>
-);
-
-const AwardIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <circle cx="12" cy="8" r="6" />
-    <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
-  </svg>
-);
+import { UPCOMING_COURSES as upcoming } from "../data/courses";
 
 // BookIcon removido — card Cursos online agora usa imagem de capa
 
@@ -109,105 +73,7 @@ const Cursos = () => {
             </p>
           </div>
 
-          <article className="relative bg-gradient-to-br from-navy-light to-navy border border-mint/20 rounded-3xl overflow-hidden shadow-card-hover">
-            <div className="pointer-events-none absolute -top-32 -right-32 w-[400px] h-[400px] bg-mint/10 blur-[80px] rounded-full" />
-
-            <div className="relative grid lg:grid-cols-5 gap-0">
-              {/* Capa — preenche a coluna inteira (flush), nítida, sem borda vazia. */}
-              <div className="lg:col-span-2 relative overflow-hidden bg-navy aspect-square lg:aspect-auto">
-                <img
-                  src={courseCover}
-                  alt="Curso Viva o seu Chamado — os 5 Ministérios"
-                  className="absolute inset-0 w-full h-full object-cover"
-                  draggable={false}
-                />
-              </div>
-
-              {/* Conteúdo */}
-              <div className="lg:col-span-3 p-6 sm:p-8 lg:p-10 flex flex-col">
-                <div className="flex items-center gap-2 mb-4">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mint text-navy text-xs font-bold uppercase tracking-wider">
-                    Pré-venda aberta
-                  </span>
-                  <span className="text-xs text-slate">Curso dos 5 Ministérios · 21 aulas</span>
-                </div>
-
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-white mb-3">
-                  Viva o seu Chamado
-                </h2>
-
-                <p className="text-sm sm:text-base text-mint font-medium mb-2">
-                  Descubra, desenvolva e viva o seu dom ministerial no dia a dia
-                </p>
-
-                <p className="text-sm sm:text-base text-slate leading-relaxed mb-5">
-                  Descobrir o seu dom é só o começo. Neste curso você aprende a
-                  desenvolver e viver o seu chamado ministerial — com fundamento
-                  bíblico, clareza e um caminho prático para a sua família, a sua
-                  igreja e o mundo ao seu redor.
-                </p>
-
-                <ul className="space-y-2.5 mb-6">
-                  <li className="flex items-start gap-2.5 text-sm text-slate-light">
-                    <CheckIcon />
-                    <span>Aulas em vídeo liberadas toda semana</span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-sm text-slate-light">
-                    <CheckIcon />
-                    <span>Materiais de apoio em PDF por módulo</span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-sm text-slate-light">
-                    <CheckIcon />
-                    <span>Certificado ao concluir o curso</span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-sm text-slate-light">
-                    <CheckIcon />
-                    <span>Acesso por 1 ano</span>
-                  </li>
-                </ul>
-
-                <div className="flex flex-wrap gap-x-5 gap-y-2 mb-6 pb-6 border-b border-slate/10">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate">
-                    <ClockIcon /> Uma aula por semana
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate">
-                    <PlayIcon /> 21 aulas · 5 módulos
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate">
-                    <GlobeIcon /> 100% online
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate">
-                    <AwardIcon /> Certificado
-                  </span>
-                </div>
-
-                <div className="mt-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div>
-                    <p className="text-2xs text-slate uppercase tracking-wider">
-                      Pré-venda · lança {VIVA_LAUNCH_LABEL}
-                    </p>
-                    <p className="flex items-baseline gap-2">
-                      {VIVA_DISCOUNT && <span className="text-base text-slate line-through tabular-nums">{VIVA_PRICE_FULL}</span>}
-                      <span className="text-2xl sm:text-3xl font-bold text-mint tabular-nums">{VIVA_PRICE}</span>
-                    </p>
-                    <p className="text-2xs text-slate mt-0.5">
-                      {VIVA_DISCOUNT && `${VIVA_DISCOUNT_LABEL} · `}ou {VIVA_INSTALLMENTS} (total {VIVA_INSTALLMENTS_TOTAL})
-                    </p>
-                    <p className="text-2xs text-golden/90 mt-0.5">
-                      🎁 + Livro dos 5 Ministérios de bônus
-                    </p>
-                  </div>
-                  <Link
-                    to="/cursos/viva-o-seu-chamado"
-                    className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-mint text-navy font-semibold rounded-xl shadow-mint hover:shadow-mint-strong hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-                  >
-                    Garantir na pré-venda
-                    <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" /></svg>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </article>
+          <VivaCard />
         </div>
       </section>
 
