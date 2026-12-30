@@ -16,6 +16,8 @@ import { VIVA_LAUNCHED, VIVA_PRESALE, VIVA_LAUNCH_DATE, VIVA_HOTMART_URL, VIVA_P
 const HOTMART_CHECKOUT_URL = VIVA_HOTMART_URL;
 const PRICE = VIVA_PRICE;
 const PRICE_FULL = VIVA_PRICE_FULL;
+// "R$" e o valor nunca se separam na quebra de linha.
+const nbsp = (v: string) => v.replace(/ /g, "\u00a0");
 
 // Vídeo de apresentação do curso — quando tiver o vídeo, cole o embed aqui
 // (YouTube/Vimeo). Enquanto ficar vazio, a seção de vídeo não aparece.
@@ -95,14 +97,14 @@ const FAQ_ITEMS: { q: string; a: ReactNode }[] = [
   ...(VIVA_DISCOUNT
     ? [
         {
-          q: `Até quando vale o preço de ${PRICE}?`,
+          q: `Até quando vale o preço de ${nbsp(PRICE)}?`,
           a: `Ele vale para os ${VIVA_DISCOUNT_LABEL}, sem data marcada para acabar. Depois, o curso passa a custar ${PRICE_FULL}. Você paga ${PRICE} à vista ou ${VIVA_INSTALLMENTS} no cartão (total de ${VIVA_INSTALLMENTS_TOTAL}).`,
         },
       ]
     : []),
   {
     q: "O que recebo comprando na pré-venda?",
-    a: `Você garante o curso${VIVA_DISCOUNT ? ` com o preço especial dos ${VIVA_DISCOUNT_LABEL} (de ${PRICE_FULL} por ${PRICE})` : ""} e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.`,
+    a: `Você garante o curso${VIVA_DISCOUNT ? ` com o preço especial dos ${VIVA_DISCOUNT_LABEL} (${PRICE}; depois, ${PRICE_FULL})` : ""} e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.`,
   },
   {
     q: "Como funciona o acesso ao curso?",
@@ -124,7 +126,7 @@ const FAQ_ITEMS: { q: string; a: ReactNode }[] = [
         Hotmart e receber de volta todo o valor pago.
         {VIVA_PRESALE && !VIVA_LAUNCHED && (
           <>
-            {" "}Se comprar na pré-venda, você pode pedir até {PRESALE_REFUND_LABEL}, uma
+            {" "}Se comprar na pré-venda, você pode pedir pelo menos até {PRESALE_REFUND_LABEL}, uma
             semana depois das primeiras aulas. Se os 30 dias já tiverem passado, peça
             pelo WhatsApp{" "}
             <a href={REFUND_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="text-mint underline">
@@ -275,15 +277,16 @@ function PurchaseCard() {
         {VIVA_DISCOUNT ? `Preço para os ${VIVA_DISCOUNT_LABEL}` : "Preço do curso"}
       </p>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-        {VIVA_DISCOUNT && (
-          <p className="text-lg text-slate line-through decoration-slate/60 tabular-nums">{PRICE_FULL}</p>
-        )}
         <p className="text-4xl font-extrabold text-mint tabular-nums">{PRICE}</p>
         <p className="text-sm text-slate">à vista</p>
       </div>
       <p className="text-sm text-slate mt-1">
-        ou <strong className="text-slate-light">{VIVA_INSTALLMENTS}</strong> no cartão (total {VIVA_INSTALLMENTS_TOTAL})
+        ou <strong className="text-slate-light">{VIVA_INSTALLMENTS}</strong> no cartão{" "}
+        <span className="whitespace-nowrap">(total {VIVA_INSTALLMENTS_TOTAL})</span>
       </p>
+      {VIVA_DISCOUNT && (
+        <p className="text-sm text-slate-light mt-1">Depois dos {VIVA_DISCOUNT_LABEL}: {nbsp(PRICE_FULL)}</p>
+      )}
 
       <BuyButton className="w-full mt-5">
         {PRESALE ? "Garantir minha vaga" : "Quero fazer o curso"}
@@ -304,7 +307,7 @@ function PurchaseCard() {
             <CheckIcon /> Quem compra na pré-venda ganha o Livro dos 5 Ministérios
           </p>
           <p className="mt-2 flex items-start gap-2 text-sm text-slate-light">
-            <CheckIcon /> Reembolso garantido até {PRESALE_REFUND_LABEL}
+            <CheckIcon /> 30 dias de garantia (na pré-venda, pelo menos até {PRESALE_REFUND_LABEL})
           </p>
         </div>
       )}
@@ -319,7 +322,10 @@ function BuyCTA({ label }: { label: string }) {
     <div className="mt-10 text-center">
       <BuyButton>{label}</BuyButton>
       <p className="mt-3 text-xs text-slate">
-        {`${VIVA_DISCOUNT ? `${VIVA_DISCOUNT_LABEL}: ` : ""}${PRICE} à vista ou ${VIVA_INSTALLMENTS} (total ${VIVA_INSTALLMENTS_TOTAL})${PRESALE ? ` · acesso em ${LAUNCH_DAY_LABEL}` : ""}`}
+        {VIVA_DISCOUNT ? `${VIVA_DISCOUNT_LABEL}: ` : ""}
+        {nbsp(PRICE)} à vista ou {nbsp(VIVA_INSTALLMENTS)}{" "}
+        <span className="whitespace-nowrap">(total {VIVA_INSTALLMENTS_TOTAL})</span>
+        {PRESALE && ` · acesso em ${LAUNCH_DAY_LABEL}`}
       </p>
     </div>
   );

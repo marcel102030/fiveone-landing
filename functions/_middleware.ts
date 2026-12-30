@@ -60,7 +60,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
     description:
       "21 aulas para estudar os 5 ministérios de Efésios 4, entender qual é o seu dom e servir com ele em casa, na igreja e no trabalho.",
     url: `${SITE}/cursos/viva-o-seu-chamado`,
-    image: `${SITE}/assets/og-viva-o-seu-chamado.jpg`,
+    image: `${SITE}/assets/og-viva-o-seu-chamado-2.jpg`,
   },
   "/contato": {
     title: "Contato | Five One",
