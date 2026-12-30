@@ -10,6 +10,15 @@ export const COURSE_LAUNCH_DATES: Record<string, Date> = {
   VIVA_CHAMADO: new Date('2027-02-10T09:00:00-03:00'),
 };
 
+// Cursos com certificado só no fim de TODAS as aulas, inclusive as que ainda não
+// abriram. Nos demais, vale concluir as aulas já liberadas (comportamento antigo).
+// Manter em sincronia com functions/api/_hotmartCourses.ts (um teste confere).
+export const FULL_COURSE_CERTIFICATE: string[] = ['VIVA_CHAMADO'];
+
+export function certificateNeedsAllLessons(courseId: string | null | undefined): boolean {
+  return !!courseId && FULL_COURSE_CERTIFICATE.includes(courseId.toUpperCase());
+}
+
 // Acesso antecipado: e-mails que furam a trava de pré-venda (veem o conteúdo
 // antes do lançamento), por curso. Use para alunos/testers específicos.
 export const COURSE_EARLY_ACCESS: Record<string, string[]> = {

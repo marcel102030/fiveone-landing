@@ -10,6 +10,7 @@ import { listCompletedLessonIds, reconcileCompletedLessons } from '../../../shar
 import { usePlatformUserProfile } from '../hooks/usePlatformUserProfile';
 import { getCourseLaunchDate, hasEarlyAccess } from '../config/courseLaunch';
 import CourseLockScreen from '../components/CourseLockScreen';
+import CourseBonusCard from '../components/CourseBonusCard';
 import CourseAccessScreen from '../components/CourseAccessScreen';
 import { STANDALONE_SALES_PAGES, useCourseAccess } from '../hooks/useCourseAccess';
 import { computeLessonGates, LessonGate } from '../services/lessonGating';
@@ -224,11 +225,11 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
   const launchDate = getCourseLaunchDate(courseId);
   const courseLocked = !!launchDate && Date.now() < launchDate.getTime() && !isAdmin && !earlyAccess;
   // Quem não comprou vê a tela de compra, e não a de "vaga garantida".
-  if (access.status === 'not_bought') {
+  if (access.status === 'not_bought' || access.status === 'expired') {
     return (
       <>
         <Header />
-        <CourseAccessScreen variant="buy" courseName={courseName} salesUrl={STANDALONE_SALES_PAGES[courseId]} />
+        <CourseAccessScreen variant="buy" courseName={courseName} salesUrl={STANDALONE_SALES_PAGES[courseId]} expiredAt={access.status === 'expired' ? access.expiresAt : undefined} />
       </>
     );
   }
@@ -236,7 +237,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
     return (
       <>
         <Header />
-        <CourseLockScreen courseName={courseName} launchDate={launchDate} />
+        <CourseLockScreen courseName={courseName} launchDate={launchDate} bonus={<CourseBonusCard courseId={courseId} />} />
       </>
     );
   }
@@ -365,6 +366,7 @@ const CursoModulos = ({ courseId: propCourseId }: Props) => {
                   </button>
                 )}
               </div>
+              <CourseBonusCard courseId={courseId} isAdmin={isAdmin} />
             </aside>
 
             {/* ── Coluna direita: módulos (accordion) ── */}

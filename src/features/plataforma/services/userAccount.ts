@@ -44,6 +44,27 @@ export async function getEnrollments(email: string): Promise<CourseId[]> {
   return (data || []).map((r: any) => r.course_id as CourseId);
 }
 
+/**
+ * Situação do aluno em um curso: sem matrícula, no prazo ou com o prazo vencido.
+ * O banco também barra as aulas de matrícula vencida; aqui é só para a tela certa.
+ */
+export async function getCourseEnrollment(
+  email: string,
+  courseId: CourseId,
+): Promise<{ status: 'none' | 'active' | 'expired'; expiresAt: string | null }> {
+  const { data, error } = await supabase
+    .from('platform_enrollment')
+    .select('expires_at')
+    .eq('user_email', email.toLowerCase())
+    .eq('course_id', courseId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return { status: 'none', expiresAt: null };
+  const expiresAt = (data.expires_at as string | null) ?? null;
+  const expired = !!expiresAt && new Date(expiresAt).getTime() <= Date.now();
+  return { status: expired ? 'expired' : 'active', expiresAt };
+}
+
 export type EnrolledCourse = { id: CourseId; title: string };
 
 /**

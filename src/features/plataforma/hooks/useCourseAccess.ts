@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getCurrentUserId } from '../../../shared/utils/user';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { usePlatformUserProfile } from './usePlatformUserProfile';
-import { getEnrollments } from '../services/userAccount';
+import { getCourseEnrollment, getEnrollments } from '../services/userAccount';
 import { fetchEntryStage } from '../services/entryStage';
 import { fetchCompletionsForUser } from '../services/completions';
 import {
@@ -25,6 +25,7 @@ export function isStandaloneCourse(courseId: string): boolean {
 export type CourseAccess =
   | { status: 'loading' }
   | { status: 'not_bought' }
+  | { status: 'expired'; expiresAt: string }
   | { status: 'stage_locked'; gate: StageGate; label: string }
   | { status: 'ok' };
 
@@ -49,8 +50,12 @@ export function useCourseAccess(courseId: string): CourseAccess {
       if (isAdmin) { setAccess({ status: 'ok' }); return; }
       if (!uid) { setAccess({ status: 'not_bought' }); return; }
       setAccess({ status: 'loading' });
-      getEnrollments(uid)
-        .then((enrolled) => { if (!cancelled) setAccess({ status: enrolled.includes(courseId) ? 'ok' : 'not_bought' }); })
+      getCourseEnrollment(uid, courseId)
+        .then(({ status, expiresAt }) => {
+          if (cancelled) return;
+          if (status === 'expired' && expiresAt) setAccess({ status: 'expired', expiresAt });
+          else setAccess({ status: status === 'active' ? 'ok' : 'not_bought' });
+        })
         .catch(() => { if (!cancelled) setAccess({ status: 'not_bought' }); });
       return () => { cancelled = true; };
     }

@@ -30,6 +30,7 @@ import iconProfeta from '../../../assets/images/icons/profeta.png'
 import iconEvangelista from '../../../assets/images/icons/evangelista.png'
 import iconPastor from '../../../assets/images/icons/pastor.png'
 import iconMestre from '../../../assets/images/icons/mestre.png'
+import { certificateNeedsAllLessons } from '../config/courseLaunch'
 // listPublishedPosts removido: card Para Ler agora usa imagem fixa sem fetch
 
 // Capas locais por curso, usadas como fallback quando não há banner no banco.
@@ -324,6 +325,18 @@ const PaginaInicial = () => {
   // ── Stats ─────────────────────────────────────────────────────────────────
   const totalCompleted = completedIds.size
   const totalLessons = allLessons.length
+  // Curso com aulas ainda por abrir e certificado só no fim: 100% das aulas
+  // liberadas não é curso concluído. Guarda a data da próxima aula.
+  const nextLessonAt = useMemo(() => {
+    const now = Date.now()
+    const dates = enrolledCourseIds.filter(certificateNeedsAllLessons)
+      .flatMap(id => listLessons({ ministryId: id, onlyPublished: true, onlyActive: true, includeComingSoon: true }))
+      .map(l => (l.releaseAt ? new Date(l.releaseAt).getTime() : 0))
+      .filter(t => t > now)
+    return dates.length ? new Date(Math.min(...dates)) : null
+    // allLessons muda quando o conteúdo é carregado
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enrolledCourseIds, allLessons])
   const progressPercent = totalLessons > 0 ? Math.min(100, Math.round((totalCompleted / totalLessons) * 100)) : 0
 
   // Curso padrão para navegação. Na Jornada, é a ETAPA ATUAL do aluno (a do teste),
@@ -572,7 +585,21 @@ const PaginaInicial = () => {
               {/* Direita: CTA adaptativo ao estado do aluno */}
               {progressLoaded && primaryCourseId && (
                 <div className="flex-1">
-                  {progressPercent === 100 ? (
+                  {progressPercent === 100 && nextLessonAt ? (
+                    /* Em dia com as aulas abertas, mas o curso continua */
+                    <Link
+                      to={`/curso/${primaryCourseId}/modulos`}
+                      className="group w-full flex items-center gap-4 bg-mint/10 border border-mint/40 hover:border-mint/70 hover:bg-mint/15 rounded-2xl p-4 sm:p-5 transition-all text-left"
+                    >
+                      <div className="flex-1">
+                        <p className="text-2xs text-mint font-semibold uppercase tracking-wider mb-0.5">Você está em dia!</p>
+                        <p className="text-slate-white font-semibold text-sm sm:text-base">
+                          A próxima aula abre em {nextLessonAt.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}
+                        </p>
+                      </div>
+                      <span className="text-mint text-lg group-hover:translate-x-1 transition-transform flex-shrink-0">→</span>
+                    </Link>
+                  ) : progressPercent === 100 ? (
                     /* Curso 100% concluído → parabéns + ir para certificado */
                     <Link
                       to="/certificados"
