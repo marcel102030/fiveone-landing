@@ -11,6 +11,7 @@ import {
 import { IconType } from "react-icons";
 import logoUrl from "../../../assets/images/logo-fiveone-white.png";
 import { SOCIAL } from "../../../shared/config/social";
+import { VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_LAUNCH_DATE, VIVA_PRICE } from "../data/courses";
 
 type LinkItem = {
   label: string;
@@ -41,7 +42,7 @@ const LINKS: LinkItem[] = [
     Icon: FaGraduationCap,
     iconClass: "text-mint",
     label: "Viva o seu Chamado",
-    sublabel: "Pré-venda · de R$ 59,90 por R$ 39,90 · lança 20/mar",
+    sublabel: `${VIVA_DISCOUNT ? `${VIVA_DISCOUNT_LABEL}: ` : ""}${VIVA_PRICE} ou ${VIVA_INSTALLMENTS} · lança ${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`,
     to: "/cursos/viva-o-seu-chamado",
   },
   {

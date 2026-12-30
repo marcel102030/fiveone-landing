@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import courseCover from "../assets/images/VivaOSeuChamado.png";
 import instrutorFoto from "../assets/images/Marcelo.jpeg";
 import CourseWaitlist from "../components/CourseWaitlist";
-import { VIVA_LAUNCHED, VIVA_PRESALE, VIVA_LAUNCH_DATE, VIVA_HOTMART_URL, VIVA_PRICE, VIVA_PRICE_FULL } from "../data/courses";
+import { VIVA_LAUNCHED, VIVA_PRESALE, VIVA_LAUNCH_DATE, VIVA_HOTMART_URL, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../data/courses";
 import apostoloIcon from "../../../assets/images/icons/apostolo.png";
 import profetaIcon from "../../../assets/images/icons/profeta.png";
 import mestreIcon from "../../../assets/images/icons/mestre.png";
@@ -153,9 +153,17 @@ const INCLUDED = [
 ];
 
 const FAQ_ITEMS = [
+  ...(VIVA_DISCOUNT
+    ? [
+        {
+          q: `Até quando vale o preço de ${PRICE}?`,
+          a: `Ele vale para os ${VIVA_DISCOUNT_LABEL}, sem data marcada para acabar. Depois, o curso passa a custar ${PRICE_FULL}. Você paga ${PRICE} à vista ou ${VIVA_INSTALLMENTS} no cartão (total de ${VIVA_INSTALLMENTS_TOTAL}).`,
+        },
+      ]
+    : []),
   {
     q: "O que recebo comprando na pré-venda?",
-    a: `Você garante o curso com desconto (de R$ 59,90 por R$ 39,90) e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.`,
+    a: `Você garante o curso${VIVA_DISCOUNT ? ` com o preço especial dos ${VIVA_DISCOUNT_LABEL} (de ${PRICE_FULL} por ${PRICE})` : ""} e ganha, de bônus, o Livro dos 5 Ministérios. No dia do lançamento (${VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}) são liberadas 5 aulas de uma vez e, depois, uma nova aula por semana.`,
   },
   {
     q: "Como funciona o acesso ao curso?",
@@ -310,7 +318,7 @@ const SELLING = (VIVA_LAUNCHED || VIVA_PRESALE) && HOTMART_CHECKOUT_URL.trim() !
 const PRESALE = VIVA_PRESALE && !VIVA_LAUNCHED;
 const LAUNCH_DAY_LABEL = VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
 
-const PAYMENT_METHODS = ["Pix", "Cartão em até 2x", "Boleto"];
+const PAYMENT_METHODS = ["Pix", "Cartão em até 5x", "Boleto"];
 
 function useCountdown(target: Date) {
   const calc = () => {
@@ -385,21 +393,17 @@ function PurchaseCard() {
       )}
 
       <p className="text-2xs text-slate uppercase tracking-wider">
-        {PRESALE ? "Preço de pré-venda" : "Pagamento único"}
+        {VIVA_DISCOUNT ? `Preço especial para os ${VIVA_DISCOUNT_LABEL}` : "Preço do curso"}
       </p>
       <div className="flex items-baseline gap-2">
-        {PRESALE && (
+        {VIVA_DISCOUNT && (
           <p className="text-lg text-slate line-through decoration-slate/60 tabular-nums">{PRICE_FULL}</p>
         )}
         <p className="text-4xl font-extrabold text-mint tabular-nums">{PRICE}</p>
         <p className="text-sm text-slate">à vista</p>
       </div>
       <p className="text-xs text-slate mt-0.5">
-        {PRESALE ? (
-          <>de <span className="line-through">{PRICE_FULL}</span> · ou em até <strong className="text-slate-light">2x no cartão</strong></>
-        ) : (
-          <>ou em até <strong className="text-slate-light">2x no cartão</strong></>
-        )}
+        ou <strong className="text-slate-light">{VIVA_INSTALLMENTS}</strong> no cartão (total {VIVA_INSTALLMENTS_TOTAL})
       </p>
 
       <div className="flex flex-wrap gap-2 mt-4">
@@ -446,7 +450,7 @@ function BuyCTA({ label }: { label: string }) {
     <div className="mt-10 text-center">
       <BuyButton>{label}</BuyButton>
       <p className="mt-3 text-2xs text-slate/80">
-        {PRESALE ? `Pré-venda · de ${PRICE_FULL} por ${PRICE} · acesso em ${LAUNCH_DAY_LABEL}` : `${PRICE} · pagamento único · checkout seguro Hotmart`}
+        {`${VIVA_DISCOUNT ? `${VIVA_DISCOUNT_LABEL}: ` : ""}${PRICE} à vista ou ${VIVA_INSTALLMENTS} (total ${VIVA_INSTALLMENTS_TOTAL})${PRESALE ? ` · acesso em ${LAUNCH_DAY_LABEL}` : ""}`}
       </p>
     </div>
   );
@@ -632,8 +636,9 @@ const CursoVivaSeuChamado = () => {
             </div>
 
             <p className="text-center mt-8 text-sm sm:text-base text-slate">
-              De <span className="line-through">{PRICE_FULL}</span>{" "}
-              <span className="text-mint font-bold text-lg">{PRICE}</span> só na pré-venda.
+              {VIVA_DISCOUNT && <>De <span className="line-through">{PRICE_FULL}</span> por{" "}</>}
+              <span className="text-mint font-bold text-lg">{PRICE}</span>
+              {VIVA_DISCOUNT && <> para os {VIVA_DISCOUNT_LABEL}</>}.
             </p>
             <BuyCTA label="Garantir minha vaga na pré-venda" />
           </div>
@@ -948,7 +953,7 @@ const CursoVivaSeuChamado = () => {
             <>
               <p className="mt-5 text-base sm:text-lg text-slate max-w-xl mx-auto">
                 {PRESALE
-                  ? `Garanta agora na pré-venda: de ${PRICE_FULL} por ${PRICE}, com o Livro dos 5 Ministérios de bônus. No lançamento (${LAUNCH_DAY_LABEL}) saem 5 aulas de uma vez e, depois, 1 nova por semana.`
+                  ? `Garanta agora na pré-venda${VIVA_DISCOUNT ? `: de ${PRICE_FULL} por ${PRICE} para os ${VIVA_DISCOUNT_LABEL}` : ` por ${PRICE}`}, com o Livro dos 5 Ministérios de bônus. No lançamento (${LAUNCH_DAY_LABEL}) saem 5 aulas de uma vez e, depois, 1 nova por semana.`
                   : `Entre na turma pioneira por ${PRICE}, com acesso por 1 ano às aulas, materiais e certificado.`}
               </p>
               <div className="mt-9 flex flex-col items-center gap-3">
@@ -956,7 +961,7 @@ const CursoVivaSeuChamado = () => {
                   {PRESALE ? "Garantir minha vaga na pré-venda" : "Quero viver o meu chamado"}
                 </BuyButton>
                 <p className="text-2xs text-slate/80">
-                  Pix · cartão em até 2x · boleto · 7 dias de garantia
+                  Pix · cartão em até 5x · boleto · 7 dias de garantia
                 </p>
               </div>
             </>

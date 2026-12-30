@@ -72,6 +72,7 @@ function renderVideoEmbed(url: string, vertical: boolean) {
 
 
 import { buildCounterbalancedComparisons, categoryMetadata, type ComparisonPair } from "../data/questions";
+import { VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL } from "../data/courses";
 
 import "./Quiz.css";
 import TrainingFormats from "../components/TrainingFormats";
@@ -1644,10 +1645,10 @@ const Quiz = () => {
             <div className="product-cards">
               {/* Curso */}
               <div className="product-card product-card-live">
-                <span className="product-tag product-tag-live">Pré-venda · lança 20/mar</span>
+                <span className="product-tag product-tag-live">Pré-venda · lança {VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}</span>
                 <div className="product-name">🎓 Curso “Viva o seu Chamado”</div>
                 <p className="product-desc">
-                  21 aulas pra desenvolver e viver o seu dom na prática. Na pré-venda: de R$&nbsp;59,90 por <strong>R$&nbsp;39,90</strong> + o Livro dos 5 Ministérios de bônus.
+                  21 aulas pra desenvolver e viver o seu dom na prática. {VIVA_DISCOUNT ? <>Para os {VIVA_DISCOUNT_LABEL}: de {VIVA_PRICE_FULL} por </> : "Por "}<strong>{VIVA_PRICE}</strong> ou {VIVA_INSTALLMENTS} no cartão (total {VIVA_INSTALLMENTS_TOTAL}), com o Livro dos 5 Ministérios de bônus na pré-venda.
                 </p>
                 <a
                   href="/cursos/viva-o-seu-chamado"
