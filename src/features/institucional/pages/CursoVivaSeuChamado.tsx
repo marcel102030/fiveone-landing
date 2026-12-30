@@ -439,15 +439,15 @@ const CursoVivaSeuChamado = () => {
 
       {/* ─────────────────────────────────────────── Topo ─── */}
       <section className="pt-6 pb-12 lg:pt-14 lg:pb-20">
-        <div className="max-w-6xl mx-auto px-5 lg:px-8 grid lg:grid-cols-[1fr_1.05fr] gap-7 lg:gap-14 items-start">
+        <div className="max-w-6xl mx-auto px-5 lg:px-8 grid sm:grid-cols-[1.25fr_1fr] lg:grid-cols-[1fr_1.05fr] gap-7 lg:gap-14 items-start">
           {/* Foto do Marcelo: abre a página no celular, fica à direita no computador */}
-          <figure className="relative lg:order-2 rounded-3xl overflow-hidden border border-slate/15">
+          <figure className="relative sm:order-2 rounded-3xl overflow-hidden border border-slate/15">
             <img
               src={instrutorFoto}
               alt="Marcelo Junior, professor do curso"
               width={900}
               height={975}
-              className="w-full aspect-[5/4] sm:aspect-[16/10] lg:aspect-[9/10] object-cover object-top"
+              className="w-full aspect-[5/4] sm:aspect-[9/10] object-cover object-top"
               draggable={false}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy via-navy/20 to-transparent" />
@@ -459,12 +459,12 @@ const CursoVivaSeuChamado = () => {
             </figcaption>
           </figure>
 
-          <div className="lg:order-1">
+          <div className="sm:order-1">
             <p className="text-sm font-semibold text-mint">
               {COURSE_SUBTITLE}
               {PRESALE && " · Pré-venda"}
             </p>
-            <h1 className="mt-2 text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-white tracking-tight leading-[1.05]">
+            <h1 className="mt-2 text-4xl md:text-5xl lg:text-6xl font-bold text-slate-white tracking-tight leading-[1.05]">
               Viva o seu <span className="text-mint">Chamado</span>
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-light/90 leading-relaxed">
