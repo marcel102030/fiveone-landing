@@ -12,8 +12,12 @@ import Jornada from "../components/viva/Jornada";
 import Calendario from "../components/viva/Calendario";
 import "../components/viva/viva.css";
 import { VIVA_LAUNCHED, VIVA_PRESALE, VIVA_LAUNCH_DATE, VIVA_HOTMART_URL, VIVA_PRICE, VIVA_PRICE_FULL, VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL } from "../data/courses";
+import { COURSE_MODULES } from "../data/vivaModulos";
+import { vivaCheckoutUrl } from "../data/vivaCheckout";
 
 const HOTMART_CHECKOUT_URL = VIVA_HOTMART_URL;
+// Quem vem do teste traz o código do resultado (?r=) e leva junto para o checkout.
+const checkoutHref = () => vivaCheckoutUrl({ token: new URLSearchParams(window.location.search).get("r") });
 const PRICE = VIVA_PRICE;
 const PRICE_FULL = VIVA_PRICE_FULL;
 // "R$" e o valor nunca se separam na quebra de linha.
@@ -31,56 +35,6 @@ const COURSE_DESCRIPTION =
   "Um curso sobre os 5 ministérios de Efésios 4. Em 21 aulas, você vai estudar cada ministério na Bíblia, entender qual é o seu dom e aprender a servir com ele em casa, na igreja e no trabalho.";
 const COURSE_LEAD =
   "21 aulas para entender os 5 ministérios, descobrir o seu dom e servir com ele em casa, na igreja e no trabalho.";
-
-// ── Grade de aulas (Curso dos 5 Ministérios) ────────────────────────────────
-const COURSE_MODULES: { title: string; lessons: string[] }[] = [
-  {
-    title: "Fundamentos: O caminho para o seu Chamado",
-    lessons: [
-      "Entendendo o que é chamado e propósito",
-      "A relação da Trindade e os dons",
-      "O propósito dos 5 Ministérios",
-      "A imagem de Cristo e os 5 Ministérios",
-      "Exercendo o sacerdócio a partir do meu chamado",
-    ],
-  },
-  {
-    title: "Identidade: O caminho para conhecer o seu dom",
-    lessons: [
-      "O ministério apostólico e o envio da Igreja",
-      "O ministério profético e a fidelidade a Deus",
-      "O ministério evangelístico e o anúncio das boas-novas",
-      "O ministério pastoral e o cuidado do rebanho",
-      "O ministério de mestre e a formação na Palavra",
-    ],
-  },
-  {
-    title: "Maturidade: O caminho para um dom saudável",
-    lessons: [
-      "Quando o dom opera na imaturidade",
-      "Reconhecendo os pontos cegos do meu dom",
-      "O processo de amadurecimento em cada ministério",
-      "A dependência mútua entre os cinco ministérios",
-    ],
-  },
-  {
-    title: "Prática: O caminho para viver o chamado no dia a dia",
-    lessons: [
-      "Vivendo o chamado na família e nos relacionamentos",
-      "Vivendo o chamado no trabalho e na sociedade",
-      "Servindo com limites saudáveis",
-    ],
-  },
-  {
-    title: "Multiplicação: O caminho para formar outros",
-    lessons: [
-      "Dom principal, dom secundário e as fases do chamado",
-      "Disciplinas espirituais que fortalecem o chamado",
-      "Formando e enviando outros no chamado deles",
-      "Meu plano para os próximos 90 dias",
-    ],
-  },
-];
 
 const TOTAL_LESSONS = COURSE_MODULES.reduce((acc, m) => acc + m.lessons.length, 0);
 const TOTAL_MODULES = COURSE_MODULES.length;
@@ -256,7 +210,7 @@ function CountdownBar() {
 function BuyButton({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <a
-      href={HOTMART_CHECKOUT_URL}
+      href={checkoutHref()}
       target="_blank"
       rel="noopener noreferrer"
       className={`group inline-flex items-center justify-center gap-2 px-7 py-4 bg-mint text-navy font-semibold rounded-xl shadow-mint hover:shadow-mint-strong hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${className}`}
@@ -563,7 +517,7 @@ const CursoVivaSeuChamado = () => {
             </p>
           </div>
           <a
-            href={SELLING ? HOTMART_CHECKOUT_URL : "#comprar"}
+            href={SELLING ? checkoutHref() : "#comprar"}
             {...(SELLING ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             className="shrink-0 inline-flex items-center justify-center px-6 py-3 bg-mint text-navy text-base font-bold rounded-xl"
           >

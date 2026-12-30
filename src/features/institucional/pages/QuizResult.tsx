@@ -65,7 +65,7 @@ const RadarChart = ({ scores }: { scores: Record<CategoryEnum, number> }) => {
   });
   const polygon = points.map((p) => `${p.x},${p.y}`).join(' ');
   return (
-    <svg viewBox="0 0 280 280" className="radar-chart" aria-hidden="true">
+    <svg viewBox="-24 0 328 280" className="radar-chart" aria-hidden="true">
       {[25, 50, 75, 100].map((lvl) => {
         const pts = cats.map((c) => radarPt(cx, cy, (lvl / 100) * maxR, RADAR_ANGLES[c]));
         return <polygon key={lvl} points={pts.map((p) => `${p.x},${p.y}`).join(' ')} className="radar-grid" />;
@@ -82,7 +82,7 @@ const RadarChart = ({ scores }: { scores: Record<CategoryEnum, number> }) => {
         const lp = radarPt(cx, cy, maxR + 22, RADAR_ANGLES[c]);
         return (
           <text key={c} x={lp.x} y={lp.y} className="radar-label" textAnchor="middle" dominantBaseline="middle">
-            {c.charAt(0).toUpperCase() + c.slice(1).toLowerCase()}
+            {DOM_NAMES[c]}
           </text>
         );
       })}

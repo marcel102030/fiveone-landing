@@ -41,7 +41,7 @@
   color: var(--text-light-slate);
 }
 
-.quiz-section p {
+.quiz-section p:not(:where(.oferta *, .oferta-aluno *)) {
   margin: 0 auto;
   color: var(--text-slate);
   line-height: 1.8;
@@ -196,7 +196,7 @@
   line-height: 1.6;
 }
 
-.quiz-section img {
+.quiz-section img:not(:where(.oferta *, .oferta-aluno *)) {
   max-width: 100%;
   height: auto;
   object-fit: contain;
@@ -332,7 +332,7 @@
     font-size: 1.5rem;
   }
 
-  .quiz-section p {
+  .quiz-section p:not(:where(.oferta *, .oferta-aluno *)) {
     font-size: 1rem;
   }
 
@@ -899,7 +899,7 @@
   color: var(--text-light-slate);
 }
 
-.quiz-section p {
+.quiz-section p:not(:where(.oferta *, .oferta-aluno *)) {
   margin: 0 auto;
   color: var(--text-slate);
   line-height: 1.8;
@@ -1074,7 +1074,7 @@
   line-height: 1.6;
 }
 
-.quiz-section img {
+.quiz-section img:not(:where(.oferta *, .oferta-aluno *)) {
   max-width: 100%;
   height: auto;
   object-fit: contain;
@@ -1210,7 +1210,7 @@
     font-size: 1.5rem;
   }
 
-  .quiz-section p {
+  .quiz-section p:not(:where(.oferta *, .oferta-aluno *)) {
     font-size: 1rem;
   }
 

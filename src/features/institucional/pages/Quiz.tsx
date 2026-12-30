@@ -22,7 +22,9 @@ import { generateMinisterialPdf } from "../../../shared/utils/pdfGenerators/mini
 import { confettiBurst } from "../utils/quizFx";
 import { makeQrDataUrl } from "../utils/qr";
 import { focusStore } from "../../../shared/state/focusMode";
-import { PDF_PAID, PDF_PRICE, pdfCheckoutUrl } from "../data/quizPdf";
+import { PDF_PAID, pdfCheckoutUrl } from "../data/quizPdf";
+import OfertaCurso, { type DomId } from "../components/viva/OfertaCurso";
+import { useAuth } from "../../../shared/contexts/AuthContext";
 
 // Instagram do Marcelo (perfil principal a converter)
 const IG_HANDLE = "marcelojunior.fiveone";
@@ -72,7 +74,6 @@ function renderVideoEmbed(url: string, vertical: boolean) {
 
 
 import { buildCounterbalancedComparisons, categoryMetadata, type ComparisonPair } from "../data/questions";
-import { VIVA_DISCOUNT, VIVA_DISCOUNT_LABEL, VIVA_INSTALLMENTS, VIVA_INSTALLMENTS_TOTAL, VIVA_LAUNCH_DATE, VIVA_PRICE, VIVA_PRICE_FULL } from "../data/courses";
 
 import "./Quiz.css";
 import TrainingFormats from "../components/TrainingFormats";
@@ -338,7 +339,7 @@ const RadarChart = ({ scores }: { scores: Record<CategoryEnum, number> }) => {
   const polygon = points.map((p) => `${p.x},${p.y}`).join(' ');
   const gridLevels = [25, 50, 75, 100];
   return (
-    <svg viewBox="0 0 280 280" className="radar-chart" aria-hidden="true">
+    <svg viewBox="-24 0 328 280" className="radar-chart" aria-hidden="true">
       {gridLevels.map((lvl) => {
         const gridPts = cats.map((c) => radarPt(cx, cy, (lvl / 100) * maxR, RADAR_ANGLES[c]));
         return (
@@ -370,7 +371,7 @@ const RadarChart = ({ scores }: { scores: Record<CategoryEnum, number> }) => {
         const labelPt = radarPt(cx, cy, maxR + 22, RADAR_ANGLES[c]);
         return (
           <text key={c} x={labelPt.x} y={labelPt.y} className="radar-label" textAnchor="middle" dominantBaseline="middle">
-            {c.charAt(0).toUpperCase() + c.slice(1).toLowerCase()}
+            {DOM_NAMES[c]}
           </text>
         );
       })}
@@ -508,11 +509,22 @@ const Quiz = () => {
   const [emailInfoLeaving, setEmailInfoLeaving] = useState(false);
 
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [, setResultToken] = useState<string | null>(null);
+  const [resultToken, setResultToken] = useState<string | null>(null);
   const resultTokenRef = useRef<string | null>(null);
   // Modo pago do PDF: guarda o PDF gerado p/ enviar ao servidor no "Desbloquear".
   const pdfDataRef = useRef<{ base64: string; filename: string } | null>(null);
+  const pdfStoredRef = useRef<Promise<void> | null>(null);
   const [unlocking, setUnlocking] = useState(false);
+  // Aluno logado do curso já tem direito ao PDF: não vê oferta.
+  const { session } = useAuth();
+  const [aluno, setAluno] = useState(false);
+  useEffect(() => {
+    const jwt = session?.access_token;
+    if (!userInfo.submitted || !jwt) return;
+    fetch("/api/course-result", { headers: { Authorization: `Bearer ${jwt}` } })
+      .then((res) => setAluno(res.ok))
+      .catch(() => {});
+  }, [userInfo.submitted, session?.access_token]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const quizStartedAtRef = useRef<number>(0);
   const questionStartedAtRef = useRef<number>(0);
@@ -844,7 +856,13 @@ const Quiz = () => {
     clearProgress();
     setSavedProgress(loadProgress());
     setSessionId(null);
+    // Novo teste = novo resultado: sem isto, a oferta venderia o PDF do teste anterior.
     setResultToken(null);
+    resultTokenRef.current = null;
+    pdfDataRef.current = null;
+    pdfStoredRef.current = null;
+    setResultUnlocked(false);
+    setUserInfo((prev) => ({ ...prev, submitted: false }));
     answersRef.current = [];
     quizStartedAtRef.current = 0;
     questionStartedAtRef.current = 0;
@@ -893,111 +911,87 @@ const Quiz = () => {
     }
   };
 
-  // Modo pago: guarda o PDF no servidor e manda a pessoa pro checkout da Hotmart.
-  // Depois de pagar, ela volta pra /meu-pdf e baixa (e recebe no e-mail).
-  const handleUnlockPDF = async () => {
-    try {
-      setUnlocking(true);
+  // Guarda o PDF no servidor, para sair assim que a compra (do curso ou do PDF) cair.
+  // Roda quando o resultado fica pronto; no clique, só repete se falhou antes.
+  const storePdf = (): Promise<void> => {
+    if (pdfStoredRef.current) return pdfStoredRef.current;
+    const job = (async () => {
       const token = resultTokenRef.current;
-      if (!token) {
-        alert('Estamos finalizando o seu resultado — tente de novo em alguns segundos.');
-        setUnlocking(false);
-        return;
-      }
-
-      // Garante o PDF gerado (regenera se, por acaso, não estiver em memória).
+      if (!token) throw new Error("resultado ainda não foi salvo");
       let pdfData = pdfDataRef.current;
       if (!pdfData) {
         const totalScore = Object.values(categoryScores).reduce((s, v) => s + v, 0);
-        if (totalScore > 0) {
-          const scoresByDom: Record<string, number> = {};
-          Object.entries(categoryScores).forEach(([k, v]) => {
-            scoresByDom[k] = (Number(v) / totalScore) * 100;
-          });
-          const hoje = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
-          const igQr = await makeQrDataUrl(IG_URL);
-          const { base64, filename } = await generateMinisterialPdf(userInfo.name, hoje, scoresByDom, false, igQr ?? undefined);
-          pdfData = { base64, filename };
-          pdfDataRef.current = pdfData;
-        }
+        const scoresByDom = Object.fromEntries(
+          Object.entries(categoryScores).map(([k, v]) => [k, totalScore > 0 ? (Number(v) / totalScore) * 100 : 0]),
+        );
+        const hoje = new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+        const igQr = await makeQrDataUrl(IG_URL);
+        pdfData = await generateMinisterialPdf(userInfo.name, hoje, scoresByDom, false, igQr ?? undefined);
+        pdfDataRef.current = pdfData;
       }
-
-      // Guarda o PDF no servidor (fica pronto pra entrega assim que a compra cair).
-      if (pdfData) {
-        const scoresForEmail = computeScoresForEmail(categoryScores);
-        await fetch('/api/quiz-pdf-store', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            result_token: token,
-            name: userInfo.name,
-            email: userInfo.email,
-            phone: userInfo.phone,
-            scores: scoresForEmail,
-            base64: pdfData.base64,
-            filename: pdfData.filename,
-          }),
-        }).catch(() => { /* não bloqueia o checkout */ });
-      }
-
-      // Lembra o token pra /meu-pdf liberar o download depois do pagamento.
-      try { localStorage.setItem('fiveone_pdf_token', token); } catch { /* ignore */ }
-      if (typeof gtag === 'function') gtag('event', 'pdf_unlock_click', { event_category: 'quiz', event_label: 'pdf_12_90' });
-
-      window.location.href = pdfCheckoutUrl(userInfo.email, token);
-    } catch (err) {
-      console.error('Erro ao desbloquear PDF:', err);
-      // Mesmo com erro ao guardar, manda pro checkout (o webhook ainda casa por e-mail).
-      window.location.href = pdfCheckoutUrl(userInfo.email, resultTokenRef.current || '');
-    }
+      const res = await fetch("/api/quiz-pdf-store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          result_token: token,
+          name: userInfo.name,
+          email: userInfo.email,
+          phone: userInfo.phone,
+          scores: computeScoresForEmail(categoryScores),
+          base64: pdfData.base64,
+          filename: pdfData.filename,
+        }),
+      });
+      if (!res.ok) throw new Error(`quiz-pdf-store ${res.status}`);
+    })();
+    pdfStoredRef.current = job;
+    job.catch((err) => {
+      console.error("Falha ao guardar o PDF:", err);
+      if (pdfStoredRef.current === job) pdfStoredRef.current = null;
+    });
+    return job;
   };
 
-  // Oferta do PDF — reutilizada em vários pontos estratégicos (gate + resultado).
-  const renderPdfOffer = (variant: 'gate' | 'result' = 'result') => {
-    const liStyle: React.CSSProperties = { padding: '6px 0', fontSize: '0.93rem', color: '#cfe0ff', lineHeight: 1.45, display: 'flex', gap: 9, alignItems: 'flex-start' };
-    const check: React.CSSProperties = { flexShrink: 0, marginTop: 1 };
+  useEffect(() => {
+    if (!PDF_PAID || !resultToken) return;
+    // A área do aluno e a página /meu-pdf reconhecem o resultado por este código.
+    try { localStorage.setItem("fiveone_pdf_token", resultToken); } catch { /* ignore */ }
+    storePdf().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultToken]);
+
+  // Só o PDF: garante que ele está guardado e abre o checkout nesta mesma aba.
+  const handleUnlockPDF = async () => {
+    setUnlocking(true);
+    await storePdf().catch(() => { /* sem o PDF guardado, a compra ainda casa pelo e-mail */ });
+    if (typeof gtag === 'function') gtag('event', 'pdf_unlock_click', { event_category: 'quiz', event_label: 'pdf_12_90' });
+    window.location.href = pdfCheckoutUrl(userInfo.email, resultTokenRef.current || '');
+  };
+
+  // Fim do teste: o curso (que já leva o PDF) em primeiro lugar e o PDF avulso depois.
+  const renderOferta = (variant: "gate" | "result") => {
+    const total = Object.values(categoryScores).reduce((sum, v) => sum + v, 0);
+    const top = Math.max(...Object.values(categoryScores));
+    const percentuais = Object.fromEntries(
+      Object.entries(categoryScores).map(([k, v]) => [k, total > 0 ? Math.round((v / total) * 100) : 0]),
+    ) as Record<DomId, number>;
     return (
-      <div className="result-cta result-cta-pdf">
-        <span className="product-tag product-tag-live" style={{ display: 'inline-block', marginBottom: 10 }}>
-          📄 Perfil Ministerial · PDF personalizado
-        </span>
-        <h3 className="result-cta-title">
-          {variant === 'gate'
-            ? 'Descobrir o seu dom foi só o começo'
-            : 'Transforme o seu resultado em um plano de verdade'}
-        </h3>
-        <p className="result-cta-text">
-          O teste mostrou <strong>qual</strong> é o seu dom. O PDF mostra <strong>o que fazer com ele</strong>.
-        </p>
-        <ul style={{ listStyle: 'none', padding: 0, margin: '6px auto 16px', textAlign: 'left', maxWidth: 440 }}>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>O seu dom por dentro</strong> — forças, riscos e como Deus te usa.</span></li>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>O mapa dos 5 ministérios</strong> — com os seus percentuais.</span></li>
-          <li style={liStyle}><span style={check}>✅</span><span><strong>Um plano de 30 dias</strong> — pra viver o seu chamado na prática.</span></li>
-        </ul>
-        {PDF_PAID ? (
-          <>
-            <button
-              onClick={handleUnlockPDF}
-              disabled={unlocking}
-              className="start-button pdf-big-btn"
-              aria-label={`Desbloquear o PDF completo por ${PDF_PRICE}`}
-            >
-              {unlocking ? 'Abrindo o checkout…' : `🔓 Quero o meu PDF agora — ${PDF_PRICE}`}
-            </button>
-            <p className="result-cta-text" style={{ marginTop: 11, fontSize: '0.82rem', opacity: 0.85 }}>
-              <strong style={{ color: '#64ffda' }}>Valor de lançamento</strong> · acesso na hora e no seu e-mail · pagamento seguro pela Hotmart.
-            </p>
-          </>
-        ) : (
-          <button
-            onClick={handleDownloadPDF}
-            className="start-button pdf-big-btn"
-            aria-label="Baixar resultado em PDF"
-          >
-            📄 Baixar Resultado em PDF
-          </button>
-        )}
-      </div>
+      <OfertaCurso
+        variant={variant}
+        nome={userInfo.name}
+        email={userInfo.email}
+        token={resultToken}
+        percentuais={percentuais}
+        principais={Object.entries(categoryScores).filter(([, v]) => v === top).map(([k]) => k as DomId)}
+        aluno={aluno}
+        onBaixar={handleDownloadPDF}
+        onComprarCurso={() => {
+          storePdf().catch(() => {});
+          if (typeof gtag === "function") gtag("event", "curso_click", { event_category: "quiz", event_label: `viva-o-seu-chamado-${variant}` });
+        }}
+        onComprarPdf={PDF_PAID ? handleUnlockPDF : handleDownloadPDF}
+        abrindoPdf={unlocking}
+      />
     );
   };
 
@@ -1421,22 +1415,27 @@ const Quiz = () => {
   // ===== SOFT-GATE: seguir o Instagram antes de revelar o resultado =====
   if (showResults && userInfo.submitted && !resultUnlocked) {
     const gSorted = Object.entries(categoryScores).sort((a, b) => b[1] - a[1]);
-    const gLead = gSorted[0] ? (gSorted[0][0] as CategoryEnum) : null;
-    const gDomName = gLead ? DOM_NAMES[gLead] : "o seu dom";
+    const gDomName = gSorted
+      .filter(([, v]) => v === gSorted[0][1])
+      .map(([k]) => DOM_NAMES[k as CategoryEnum])
+      .join(" e ");
     return (
       <section className="quiz-section quiz-gate">
-        <div className="content-container gate-card">
+        <div className="content-container gate-card" style={{ maxWidth: 960 }}>
           <span className="gate-badge">🎉 Seu resultado está pronto!</span>
           <h2 className="gate-title">
             Você é <span className="gate-dom">{gDomName}</span>
           </h2>
-          <p className="gate-text">
-            Você já sabe que o seu dom é <strong>{gDomName}</strong>. A pergunta agora é:
-            o que você vai <strong>fazer</strong> com isso?
-          </p>
-          {renderPdfOffer('gate')}
-          <div className="gate-buttons" style={{ marginTop: 18 }}>
-            <button type="button" className="gate-result-btn" onClick={() => setResultUnlocked(true)}>
+          {renderOferta("gate")}
+          <div className="gate-buttons" style={{ marginTop: 28 }}>
+            <button
+              type="button"
+              className="gate-result-btn"
+              onClick={() => {
+                setResultUnlocked(true);
+                window.scrollTo(0, 0);
+              }}
+            >
               Ver meu resultado →
             </button>
           </div>
@@ -1601,8 +1600,11 @@ const Quiz = () => {
             </div>
           )}
 
-          {/* Oferta do PDF — destaque logo após o resultado */}
-          {renderPdfOffer('result')}
+          {/* O curso com o PDF junto, logo após o resultado */}
+          <div className="oferta-no-resultado">
+            <h2>{userInfo.name.trim().split(/\s+/)[0]}, o seu próximo passo</h2>
+            {renderOferta("result")}
+          </div>
 
           {/* Ênfase 1: seguir o Marcelo */}
           <div className="result-cta result-cta-follow">
@@ -1631,35 +1633,10 @@ const Quiz = () => {
             </p>
           </div>
 
-          {/* Ênfase 2: PDF completo (lembrete perto dos próximos passos) */}
-          {renderPdfOffer('result')}
-
-          {/* Próximos passos: produtos (curso e livro em lista de espera; mentoria ativa) */}
+          {/* Outros caminhos: livro em lista de espera e mentoria. O curso já apareceu acima. */}
           <div className="result-products">
-            <p className="result-products-eyebrow">Do resultado ao próximo passo</p>
-            <h3 className="result-products-title">Aprofunde o seu chamado</h3>
-            <p className="result-products-sub">
-              Descobrir o dom é o começo. Estes são os caminhos pra desenvolver o seu dom de{" "}
-              <strong>{DOM_NAMES[topCat]}</strong> na prática.
-            </p>
-            <div className="product-cards">
-              {/* Curso */}
-              <div className="product-card product-card-live">
-                <span className="product-tag product-tag-live">Pré-venda · lança {VIVA_LAUNCH_DATE.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}</span>
-                <div className="product-name">🎓 Curso “Viva o seu Chamado”</div>
-                <p className="product-desc">
-                  21 aulas pra desenvolver e viver o seu dom na prática. {VIVA_DISCOUNT ? <>Para os {VIVA_DISCOUNT_LABEL}: de {VIVA_PRICE_FULL} por </> : "Por "}<strong>{VIVA_PRICE}</strong> ou {VIVA_INSTALLMENTS} no cartão (total {VIVA_INSTALLMENTS_TOTAL}), com o Livro dos 5 Ministérios de bônus na pré-venda.
-                </p>
-                <a
-                  href="/cursos/viva-o-seu-chamado"
-                  className="product-btn product-btn-live"
-                  onClick={() => {
-                    if (typeof gtag === "function") gtag("event", "curso_click", { event_category: "quiz", event_label: "viva-o-seu-chamado" });
-                  }}
-                >
-                  Garantir na pré-venda →
-                </a>
-              </div>
+            <h3 className="result-products-title">Outros caminhos</h3>
+            <div className="product-cards product-cards-2">
               {/* Livro */}
               <div className="product-card">
                 <span className="product-tag">Em breve</span>

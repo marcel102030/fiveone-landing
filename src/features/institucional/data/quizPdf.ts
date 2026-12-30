@@ -17,14 +17,13 @@ export const PDF_PRICE = "R$ 12,90";
 /** true quando o modo pago está ligado (há link de checkout configurado). */
 export const PDF_PAID = PDF_CHECKOUT_URL.trim() !== "";
 
-/** Monta a URL do checkout com e-mail pré-preenchido e o token do resultado (src). */
-export function pdfCheckoutUrl(email: string, token: string): string {
-  const base = PDF_CHECKOUT_URL.trim();
-  if (!base) return "";
-  const sep = base.includes("?") ? "&" : "?";
-  const params = new URLSearchParams();
-  if (email) params.set("email", email);
-  if (token) params.set("src", token);
-  const qs = params.toString();
-  return qs ? `${base}${sep}${qs}` : base;
+/** Junta o e-mail (já preenchido) e o código do resultado (src) ao link do checkout. */
+export function checkoutWithResult(base: string, email?: string | null, token?: string | null): string {
+  if (!base.trim()) return "";
+  const url = new URL(base.trim());
+  if (email) url.searchParams.set("email", email);
+  if (token) url.searchParams.set("src", token);
+  return url.toString();
 }
+
+export const pdfCheckoutUrl = (email: string, token: string) => checkoutWithResult(PDF_CHECKOUT_URL, email, token);
