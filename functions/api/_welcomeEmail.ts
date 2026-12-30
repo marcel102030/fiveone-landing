@@ -21,7 +21,7 @@ export type WelcomeEmail = {
 };
 
 // Grupo do WhatsApp da comunidade — incluído no e-mail de boas-vindas.
-const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/HM8rzV4WIK6CAqcxBwCbUn';
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/KgeLc1mcfzOKkhstaYPHI7';
 
 export function buildWelcomeEmail(p: WelcomeEmailParams): WelcomeEmail {
   const course = (p.course || 'Defenda a sua Fé').toString().trim();
