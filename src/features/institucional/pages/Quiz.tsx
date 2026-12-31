@@ -77,6 +77,7 @@ import { buildCounterbalancedComparisons, categoryMetadata, type ComparisonPair 
 
 import "./Quiz.css";
 import TrainingFormats from "../components/TrainingFormats";
+import { findOffer } from "../../../shared/config/offers";
 import "../components/TrainingFormats.css";
 
 declare global {
@@ -1657,7 +1658,8 @@ const Quiz = () => {
                 <span className="product-tag product-tag-live">Disponível agora</span>
                 <div className="product-name">🧭 Mentoria individual</div>
                 <p className="product-desc">
-                  Uma sessão 1&nbsp;a&nbsp;1 com a Five One pra acelerar o seu chamado, focada no seu dom de {DOM_NAMES[topCat]}.
+                  Uma sessão 1&nbsp;a&nbsp;1 com a Five One pra acelerar o seu chamado, focada no seu dom de {DOM_NAMES[topCat]}. <strong>{findOffer("mentoria")?.price}</strong>, online ou
+                  presencial. No presencial, mais o custo da viagem.
                 </p>
                 <a
                   href="https://fiveonemovement.com/solucoes/mentoria-individual"

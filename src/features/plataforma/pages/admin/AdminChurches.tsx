@@ -74,6 +74,9 @@ function formatDateTime(iso: string) {
 }
 
 const FORM_LABEL_MAP: Record<string, string> = {
+  format: "Formato",
+  price: "Valor informado",
+  rhythm: "Ritmo dos encontros",
   participantName: "Nome do participante",
   responsibleName: "Nome do responsável",
   leaderName: "Nome do líder",

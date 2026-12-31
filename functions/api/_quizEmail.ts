@@ -5,6 +5,8 @@
 //   - quiz-pdf-store.ts   (modo pago: só notifica a Five One do novo lead)
 //   - hotmart-webhook.ts  (modo pago: envia o PDF ao cliente após a compra)
 
+import { findOffer } from '../../src/shared/config/offers';
+
 export interface ScoreItem {
   category: string;
   score: number;
@@ -350,7 +352,7 @@ export function buildCustomerEmailHtml(payload: {
     <h3 style="margin:0 0 4px; font-size:18px; font-weight:700;">Próximos passos</h3>
     <p style="margin:0 0 20px; font-size:13px; color:#6c7a93;">Aprofunde sua jornada com a Five One:</p>
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom:10px;"><tr><td bgcolor="#64ffda" style="background-color:#64ffda; border-radius:10px; text-align:center; mso-padding-alt:0;"><a href="https://fiveonemovement.com/solucoes/mentoria-individual" style="display:block; padding:15px 24px; color:#0a192f !important; font-weight:700; font-size:15px; text-decoration:none; background-color:#64ffda; border-radius:10px;"><!--[if mso]><span style="color:#0a192f;"><![endif]-->Agende sua Mentoria Individual<!--[if mso]></span><![endif]--></a></td></tr></table>
-    <p style="margin:-2px 0 14px; font-size:12px; color:#6c7a93; padding:0 4px;">Sessão personalizada online ou presencial, ${ctaSubtext}.</p>
+    <p style="margin:-2px 0 14px; font-size:12px; color:#6c7a93; padding:0 4px;">Sessão personalizada, ${ctaSubtext}. <strong>${findOffer('mentoria')?.price}</strong>, online ou presencial. No presencial, mais o custo da viagem.</p>
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom:10px;"><tr><td style="background:#ffffff; border:1.5px solid #0a192f; border-radius:10px; text-align:center;"><a href="https://fiveonemovement.com/cursos-plataforma" style="display:block; padding:14px 24px; color:#0a192f; font-weight:600; font-size:14px; text-decoration:none;">Veja os nossos Cursos</a></td></tr></table>
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td style="background:#ffffff; border:1.5px solid #25D366; border-radius:10px; text-align:center;"><a href="https://wa.me/5583989004764?text=Acabei%20de%20fazer%20o%20Teste%20dos%205%20Minist%C3%A9rios%20e%20gostaria%20de%20conversar" style="display:block; padding:14px 24px; color:#25D366; font-weight:600; font-size:14px; text-decoration:none;"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#25D366" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; margin-right:6px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>Converse pelo WhatsApp</a></td></tr></table>
   </td></tr>

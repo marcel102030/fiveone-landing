@@ -1,5 +1,7 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { slugify } from '../../src/shared/utils/slugify';
+import { findOffer, formatLabel, type Offer, type OfferFormat } from '../../src/shared/config/offers';
+import { buildOfferEmail } from './_offerEmail';
 
 type Env = {
   SUPABASE_URL: string;
@@ -19,26 +21,19 @@ type Contact = {
 type ChurchInfo = {
   name: string;
   leaderName?: string | null;
-  city?: string | null;
-  expectedMembers?: number | string | null;
-  notes?: string | null;
 };
 
 type RequestBody = {
   serviceType: string;
-  serviceLabel?: string;
+  format: OfferFormat;
   contact: Contact;
-  church: ChurchInfo;
+  city?: string | null;
+  church?: ChurchInfo | null;
   answers?: Record<string, any>;
   context?: Record<string, any>;
 };
 
-const SERVICE_TYPES: Record<string, { label: string }> = {
-  mentoria: { label: 'Mentoria Individual' },
-  palestra: { label: 'Palestra Introdutória' },
-  treinamento: { label: 'Treinamento para Liderança' },
-  imersao: { label: 'Imersão Ministerial' },
-};
+type CreatedChurch = { id: string; slug: string; name: string };
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -47,6 +42,9 @@ const CORS_HEADERS = {
 };
 
 const FORM_LABEL_MAP: Record<string, string> = {
+  format: 'Formato',
+  price: 'Valor informado',
+  rhythm: 'Ritmo dos encontros',
   participantName: 'Nome do participante',
   responsibleName: 'Nome do responsável',
   leaderName: 'Nome do líder',
@@ -90,12 +88,19 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
 
   try {
     const body = (await request.json()) as RequestBody;
-    const { serviceType, serviceLabel, contact, church, answers, context } = body || {};
+    const { serviceType, format, contact, church, answers, context } = body || {};
 
-    const meta = SERVICE_TYPES[serviceType];
-    const resolvedLabel = serviceLabel?.trim() || meta?.label;
-    if (!meta || !resolvedLabel) {
+    const offer = findOffer(serviceType);
+    if (!offer) {
       return json({ ok: false, error: 'Tipo de serviço inválido.' }, 400);
+    }
+    if (format !== 'online' && format !== 'presencial') {
+      return json({ ok: false, error: 'Escolha online ou presencial.' }, 400);
+    }
+    const resolvedLabel = offer.title;
+    const city = (body.city || '').trim() || null;
+    if (format === 'presencial' && !city) {
+      return json({ ok: false, error: 'Informe a cidade e o estado do encontro.' }, 400);
     }
 
     const trimmedContact: Contact = {
@@ -108,8 +113,10 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
       return json({ ok: false, error: 'Nome, e-mail e telefone do responsável são obrigatórios.' }, 400);
     }
 
+    // A mentoria é individual: não pede nem cria igreja.
+    const isChurchOffer = offer.id !== 'mentoria';
     const churchName = (church?.name || '').trim();
-    if (!churchName) {
+    if (isChurchOffer && !churchName) {
       return json({ ok: false, error: 'Informe o nome da igreja.' }, 400);
     }
 
@@ -117,53 +124,25 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
       auth: { persistSession: false },
     });
 
-    const baseSlug = slugify(churchName);
-    let slug = baseSlug;
-    if (!slug) {
-      slug = `igreja-${Date.now().toString(36)}`;
-    }
-
-    // garante slug único
-    const { data: existing } = await admin.from('church').select('id').eq('slug', slug).maybeSingle();
-    if (existing) {
-      slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
-    }
-
-    const expectedMembers = normalizeNumber(church?.expectedMembers);
-    const noteParts = [
-      `Solicitação via site: ${resolvedLabel}`,
-      trimmedContact.email ? `Contato: ${trimmedContact.email}` : null,
-      trimmedContact.phone ? `Telefone: ${trimmedContact.phone}` : null,
-      church?.notes?.trim() ? `Observação: ${church?.notes.trim()}` : null,
-    ].filter(Boolean);
-
-    const expectedMembersFinal = serviceType === 'mentoria' ? 1 : expectedMembers;
-
-    const insertPayload = {
-      name: churchName,
-      leader_name: church?.leaderName?.trim() || trimmedContact.name,
-      city: church?.city?.trim() || null,
-      expected_members: expectedMembersFinal,
-      notes: noteParts.join(' | ') || null,
-      slug,
-      service_type: serviceType,
-    };
-
-    const { data: insertedChurch, error: insertError } = await admin
-      .from('church')
-      .insert([insertPayload])
-      .select('id, slug, name')
-      .single();
-
-    if (insertError || !insertedChurch) {
-      throw new Error(insertError?.message || 'Não foi possível criar a igreja.');
-    }
+    const insertedChurch = isChurchOffer
+      ? await createChurch(admin, {
+          name: churchName,
+          leaderName: church?.leaderName?.trim() || trimmedContact.name,
+          city,
+          serviceType: offer.id,
+          label: resolvedLabel,
+        })
+      : null;
 
     const payload = {
-      form: answers || {},
+      form: {
+        ...(answers || {}),
+        format: formatLabel(format),
+        price: offer.price ?? 'A combinar',
+      },
       context: {
         ...(context || {}),
-        serviceType,
+        serviceType: offer.id,
         serviceLabel: resolvedLabel,
       },
     };
@@ -172,13 +151,13 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
       .from('service_request')
       .insert([
         {
-          service_type: serviceType,
+          service_type: offer.id,
           status: 'pending',
-          church_id: insertedChurch.id,
+          church_id: insertedChurch?.id ?? null,
           contact_name: trimmedContact.name,
           contact_email: trimmedContact.email,
           contact_phone: trimmedContact.phone,
-          city: church?.city?.trim() || null,
+          city,
           payload,
           source: 'web_form',
         },
@@ -191,39 +170,29 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
     }
 
     const originSite = env.SITE_URL || new URL(request.url).origin;
-    const quizUrl = `${originSite}/descubra-seu-dom?churchSlug=${encodeURIComponent(insertedChurch.slug)}`;
-    const reportUrl = `${originSite}/relatorio/${encodeURIComponent(insertedChurch.slug)}`;
+    const links = insertedChurch
+      ? {
+          quizUrl: `${originSite}/descubra-seu-dom?churchSlug=${encodeURIComponent(insertedChurch.slug)}`,
+          reportUrl: `${originSite}/relatorio/${encodeURIComponent(insertedChurch.slug)}`,
+        }
+      : null;
 
-    await sendContactEmail({
-      request,
-      env,
-      church: insertedChurch,
-      contact: trimmedContact,
-      quizUrl,
-      reportUrl,
-    });
+    await sendContactEmail({ env, offer, format, contact: trimmedContact, city });
 
     await sendInternalEmail({
       env,
-      serviceType,
       serviceLabel: resolvedLabel,
       church: insertedChurch,
       contact: trimmedContact,
-      quizUrl,
-      reportUrl,
+      city,
+      links,
       payload,
     });
 
     return json({
       ok: true,
-      church: {
-        id: insertedChurch.id,
-        slug: insertedChurch.slug,
-        name: insertedChurch.name,
-        quiz_url: quizUrl,
-        report_url: reportUrl,
-      },
-      request: { id: requestInsert.id, service_type: serviceType, label: resolvedLabel },
+      church: insertedChurch,
+      request: { id: requestInsert.id, service_type: offer.id, label: resolvedLabel },
     });
   } catch (error: any) {
     console.error('[service-request] error', error);
@@ -231,33 +200,65 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   }
 };
 
+async function createChurch(
+  admin: SupabaseClient,
+  input: { name: string; leaderName: string; city: string | null; serviceType: string; label: string }
+): Promise<CreatedChurch> {
+  const baseSlug = slugify(input.name) || `igreja-${Date.now().toString(36)}`;
+  const { data: existing } = await admin.from('church').select('id').eq('slug', baseSlug).maybeSingle();
+  const slug = existing ? `${baseSlug}-${Date.now().toString(36).slice(-4)}` : baseSlug;
+
+  const { data, error } = await admin
+    .from('church')
+    .insert([
+      {
+        name: input.name,
+        leader_name: input.leaderName,
+        city: input.city,
+        // church tem leitura pública: e-mail e telefone ficam só em service_request.
+        notes: `Solicitação via site: ${input.label}`,
+        slug,
+        service_type: input.serviceType,
+      },
+    ])
+    .select('id, slug, name')
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || 'Não foi possível criar a igreja.');
+  }
+  return data;
+}
+
 async function sendContactEmail({
-  request,
   env,
-  church,
+  offer,
+  format,
   contact,
-  quizUrl,
-  reportUrl,
+  city,
 }: {
-  request: Request;
   env: Env;
-  church: { id: string; slug: string; name: string };
+  offer: Offer;
+  format: OfferFormat;
   contact: Contact;
-  quizUrl: string;
-  reportUrl: string;
+  city: string | null;
 }) {
+  if (!env.RESEND_API_KEY) return;
   try {
-    const endpoint = new URL('/api/church-created-email', request.url);
-    await fetch(endpoint.toString(), {
+    const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
+        from: env.RESEND_FROM?.trim() || 'Five One <resultado5ministerios@fiveonemovement.com>',
         to: contact.email,
-        church: { name: church.name, slug: church.slug },
-        links: { testUrl: quizUrl, reportUrl },
-        responsibleName: contact.name,
+        ...buildOfferEmail({ offer, format, name: contact.name, city }),
+        reply_to: env.RESEND_REPLY_TO?.trim() || 'escolafiveone@gmail.com',
       }),
     });
+    if (!res.ok) console.warn('[service-request] Resend recusou o e-mail para o contato', res.status);
   } catch (err) {
     console.warn('[service-request] falha ao enviar e-mail para contato', err);
   }
@@ -265,21 +266,19 @@ async function sendContactEmail({
 
 async function sendInternalEmail({
   env,
-  serviceType,
   serviceLabel,
   church,
   contact,
-  quizUrl,
-  reportUrl,
+  city,
+  links,
   payload,
 }: {
   env: Env;
-  serviceType: string;
   serviceLabel: string;
-  church: { id: string; slug: string; name: string };
+  church: CreatedChurch | null;
   contact: Contact;
-  quizUrl: string;
-  reportUrl: string;
+  city: string | null;
+  links: { quizUrl: string; reportUrl: string } | null;
   payload: Record<string, any>;
 }) {
   if (!env.RESEND_API_KEY) {
@@ -287,8 +286,8 @@ async function sendInternalEmail({
     return;
   }
 
-  const html = renderInternalHtml({ serviceLabel, church, contact, quizUrl, reportUrl, payload });
-  const text = renderInternalText({ serviceLabel, church, contact, quizUrl, reportUrl, payload });
+  const html = renderInternalHtml({ serviceLabel, church, contact, city, links, payload });
+  const text = renderInternalText({ serviceLabel, church, contact, city, links, payload });
 
   const from = env.RESEND_FROM?.trim() || 'Five One <resultado5ministerios@fiveonemovement.com>';
   const replyTo = contact.email || env.RESEND_REPLY_TO || 'escolafiveone@gmail.com';
@@ -318,28 +317,29 @@ function renderInternalText({
   serviceLabel,
   church,
   contact,
-  quizUrl,
-  reportUrl,
+  city,
+  links,
   payload,
 }: {
   serviceLabel: string;
-  church: { slug: string; name: string };
+  church: CreatedChurch | null;
   contact: Contact;
-  quizUrl: string;
-  reportUrl: string;
+  city: string | null;
+  links: { quizUrl: string; reportUrl: string } | null;
   payload: Record<string, any>;
 }) {
   const lines = [
     `Nova solicitação recebida: ${serviceLabel}`,
-    `Igreja: ${church.name} (slug: ${church.slug})`,
+    church ? `Igreja: ${church.name} (slug: ${church.slug})` : null,
     `Responsável: ${contact.name}`,
     `E-mail: ${contact.email}`,
     `Telefone: ${contact.phone}`,
-    `Teste: ${quizUrl}`,
-    `Relatório: ${reportUrl}`,
+    city ? `Cidade: ${city}` : null,
+    links ? `Teste: ${links.quizUrl}` : null,
+    links ? `Relatório: ${links.reportUrl}` : null,
     '',
     'Respostas do formulário:',
-  ];
+  ].filter((line) => line !== null);
 
   const answers = payload?.form || {};
   Object.entries(answers).forEach(([key, value]) => {
@@ -355,15 +355,15 @@ function renderInternalHtml({
   serviceLabel,
   church,
   contact,
-  quizUrl,
-  reportUrl,
+  city,
+  links,
   payload,
 }: {
   serviceLabel: string;
-  church: { slug: string; name: string };
+  church: CreatedChurch | null;
   contact: Contact;
-  quizUrl: string;
-  reportUrl: string;
+  city: string | null;
+  links: { quizUrl: string; reportUrl: string } | null;
   payload: Record<string, any>;
 }) {
   const answers = payload?.form || {};
@@ -382,20 +382,14 @@ function renderInternalHtml({
   return `
     <div style="font-family:Inter,Arial,sans-serif;max-width:640px;margin:0 auto;color:#0f172a;">
       <h2 style="margin:0 0 12px;font-size:22px;">Nova solicitação – ${escapeHtml(serviceLabel)}</h2>
-      <p style="margin:0 0 6px;">Igreja: <strong>${escapeHtml(church.name)}</strong> (slug: ${escapeHtml(church.slug)})</p>
+      ${church ? `<p style="margin:0 0 6px;">Igreja: <strong>${escapeHtml(church.name)}</strong> (slug: ${escapeHtml(church.slug)})</p>` : ''}
+      ${city ? `<p style="margin:0 0 6px;">Cidade: ${escapeHtml(city)}</p>` : ''}
       <p style="margin:0 0 6px;">Responsável: <strong>${escapeHtml(contact.name)}</strong> | ${escapeHtml(contact.email)} | ${escapeHtml(contact.phone)}</p>
-      <p style="margin:0 0 10px;">Links rápidos: <a href="${quizUrl}">Teste</a> • <a href="${reportUrl}">Relatório</a></p>
+      ${links ? `<p style="margin:0 0 10px;">Links rápidos: <a href="${links.quizUrl}">Teste</a> • <a href="${links.reportUrl}">Relatório</a></p>` : ''}
       <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#f8fafc;">
         <tbody>${rows}</tbody>
       </table>
     </div>`;
-}
-
-function normalizeNumber(value: number | string | null | undefined) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'number' && !Number.isNaN(value)) return value;
-  const parsed = Number(String(value).replace(/[^0-9.-]+/g, ''));
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 function escapeHtml(input: string) {
