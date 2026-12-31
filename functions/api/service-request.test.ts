@@ -42,6 +42,8 @@ describe('service-request', () => {
     expect(toPerson.to).toBe(contact.email);
     expect(toPerson.text).toContain('Valor: R$ 149,90');
     expect(toPerson.text).toContain('No online não há custo de viagem');
+    expect(toPerson.text).toContain('https://go.hotmart.com/I109332674T');
+    expect(toSchool.text).toContain('Confira lá se a compra foi feita');
     expect(toSchool.to).toBe('escolafiveone@gmail.com');
     expect(toSchool.text).not.toContain('Igreja:');
   });
@@ -53,6 +55,7 @@ describe('service-request', () => {
     expect(church).not.toContain(contact.email);
     expect(church).not.toContain(contact.phone);
     expect(emails[0].text).toContain('R$ 590');
+    expect(emails[0].text).not.toContain('hotmart');
     expect(emails[0].text).toContain('custo da viagem até Recife / PE');
     expect(emails[1].text).toContain('/relatorio/');
   });
@@ -62,6 +65,12 @@ describe('service-request', () => {
     expect(emails[0].subject).toContain('proposta');
     expect(emails[0].text).toContain('Valor: A combinar');
     expect(emails[0].text).not.toContain('R$');
+  });
+
+  it('mentoria presencial: não manda para a agenda da Hotmart', async () => {
+    await post({ serviceType: 'mentoria', format: 'presencial', city: 'Recife / PE', contact });
+    expect(emails[0].text).not.toContain('hotmart');
+    expect(emails[0].text).toContain('custo da viagem até Recife / PE');
   });
 
   it.each([

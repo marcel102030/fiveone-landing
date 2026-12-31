@@ -1,5 +1,5 @@
 // E-mail que a pessoa recebe ao pedir uma mentoria, palestra, treinamento ou imersão.
-import { costNote, nextSteps, offerSummary, type Offer, type OfferFormat } from '../../src/shared/config/offers';
+import { bookingUrlFor, costNote, nextSteps, offerSummary, type Offer, type OfferFormat } from '../../src/shared/config/offers';
 
 const WHATSAPP_URL = 'https://wa.me/5583989004764';
 
@@ -18,9 +18,14 @@ export function buildOfferEmail({
   const rows = offerSummary(offer, format);
   const note = costNote(offer, format);
   const steps = nextSteps(offer, format, city);
-  const reply = `Seu pedido chegou. Vamos responder em até ${offer.replyDays} dias úteis.`;
+  const bookingUrl = bookingUrlFor(offer, format);
+  const reply = bookingUrl
+    ? 'Recebemos os seus dados. Se você ainda não marcou, falta escolher o horário e pagar.'
+    : `Seu pedido chegou. Vamos responder em até ${offer.replyDays} dias úteis.`;
 
-  const subject = offer.price
+  const subject = bookingUrl
+    ? `Escolha o horário da sua ${offer.title}`
+    : offer.price
     ? `Recebemos o seu pedido: ${offer.title}`
     : `Recebemos o seu pedido de proposta: ${offer.title}`;
 
@@ -28,6 +33,7 @@ export function buildOfferEmail({
     `Olá, ${firstName}!`,
     '',
     reply,
+    ...(bookingUrl ? [`Ver horários: ${bookingUrl}`] : []),
     '',
     ...rows.map(([label, value]) => `${label}: ${value}`),
     '',
@@ -51,6 +57,7 @@ export function buildOfferEmail({
   <tr><td style="padding:26px 24px;font-size:16px;line-height:1.55;">
     <h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;color:#0a192f;">Olá, ${escapeHtml(firstName)}!</h1>
     <p style="margin:0 0 20px;">${reply}</p>
+    ${bookingUrl ? `<p style="margin:0 0 24px;"><a href="${bookingUrl}" style="display:block;padding:15px 24px;background:#64ffda;color:#0a192f;font-weight:700;text-align:center;text-decoration:none;border-radius:10px;">Escolher horário e pagar</a></p>` : ''}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f8;border-radius:12px;">
       ${rows
         .map(

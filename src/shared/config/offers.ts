@@ -18,6 +18,8 @@ export type Offer = {
   goalLabel: string;
   goalPlaceholder: string;
   replyDays: number;
+  /** Página da Hotmart com a agenda e o pagamento; vale só para o formato online. */
+  bookingUrl?: string;
 };
 
 export const OFFERS: Offer[] = [
@@ -38,6 +40,7 @@ export const OFFERS: Offer[] = [
     goalLabel: "O que você espera da mentoria?",
     goalPlaceholder: "Conte um pouco sobre seus objetivos ou dúvidas.",
     replyDays: 2,
+    bookingUrl: "https://go.hotmart.com/I109332674T?dp=1",
   },
   {
     id: "palestra",
@@ -106,6 +109,11 @@ export function findOffer(id: string): Offer | undefined {
   return OFFERS.find((o) => o.id === id);
 }
 
+/** Link da agenda, quando a pessoa já pode marcar e pagar sozinha. */
+export function bookingUrlFor(offer: Offer, format: OfferFormat): string | null {
+  return format === "online" ? offer.bookingUrl ?? null : null;
+}
+
 export function formatLabel(format: OfferFormat) {
   return format === "presencial" ? "Presencial" : "Online";
 }
@@ -137,6 +145,13 @@ export function costNote(offer: Offer, format: OfferFormat): string {
 
 export function nextSteps(offer: Offer, format: OfferFormat, city?: string | null): string[] {
   const inPerson = format === "presencial";
+  if (bookingUrlFor(offer, format)) {
+    return [
+      "Escolha o dia e o horário na página da Hotmart e pague no cartão. O horário só fica reservado depois do pagamento.",
+      "Depois da compra, entramos em contato com o link da chamada de vídeo.",
+      "Faça o Teste dos 5 Ministérios antes da conversa, se ainda não fez.",
+    ];
+  }
   const destination = city?.trim() ? ` até ${city.trim()}` : "";
   if (!offer.price) {
     return [
