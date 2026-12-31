@@ -71,10 +71,7 @@ const ModeracaoBlog = lazy(() => import("./features/plataforma/pages/admin/Moder
 const ChurchReport = lazy(() => import("./features/rede/pages/ChurchReport"));
 const ChurchCreateInvite = lazy(() => import("./features/rede/pages/ChurchCreateInvite"));
 const CopyLink = lazy(() => import("./features/rede/pages/CopyLink"));
-const MentoriaForm = lazy(() => import("./features/institucional/pages/forms/MentoriaForm"));
-const PalestraForm = lazy(() => import("./features/institucional/pages/forms/PalestraForm"));
-const TreinamentoForm = lazy(() => import("./features/institucional/pages/forms/TreinamentoForm"));
-const ImersaoForm = lazy(() => import("./features/institucional/pages/forms/ImersaoForm"));
+const OfferRequest = lazy(() => import("./features/institucional/pages/OfferRequest"));
 const EsqueciSenha = lazy(() => import("./features/plataforma/pages/EsqueciSenha"));
 const RedefinirSenha = lazy(() => import("./features/plataforma/pages/RedefinirSenha"));
 const MeuProgresso = lazy(() => import("./features/plataforma/pages/MeuProgresso"));
@@ -351,10 +348,10 @@ function AppContent() {
             <Route path="/rede-igrejas/rede-five-one" element={<RedeArtigo slug="rede-five-one" />} />
             <Route path="/rede-igrejas/o-que-e-five-one" element={<RedeArtigo slug="o-que-e-five-one" />} />
             <Route path="/igrejas" element={<Navigate to="/rede-igrejas" replace />} />
-            <Route path="/solucoes/mentoria-individual" element={<MentoriaForm />} />
-            <Route path="/solucoes/palestra-introdutoria" element={<PalestraForm />} />
-            <Route path="/solucoes/treinamento-lideranca" element={<TreinamentoForm />} />
-            <Route path="/solucoes/imersao-ministerial" element={<ImersaoForm />} />
+            <Route path="/solucoes/mentoria-individual" element={<OfferRequest id="mentoria" />} />
+            <Route path="/solucoes/palestra-introdutoria" element={<OfferRequest id="palestra" />} />
+            <Route path="/solucoes/treinamento-lideranca" element={<OfferRequest id="treinamento" />} />
+            <Route path="/solucoes/imersao-ministerial" element={<OfferRequest id="imersao" />} />
             <Route path="/solucoes" element={<Navigate to="/cursos" replace />} />
             <Route path="/cursos/apologetica" element={<CursoApologetica />} />
             <Route path="/cursos/viva-o-seu-chamado" element={<CursoVivaSeuChamado />} />

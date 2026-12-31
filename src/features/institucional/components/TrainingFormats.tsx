@@ -1,76 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-
-type CardData = {
-  badge: string;
-  title: string;
-  subtitle: string;
-  desc: string;
-  points: string[];
-  ctaLabel: string;
-  ctaTo: string;
-  featured?: boolean;
-};
-
-const cards: CardData[] = [
-  {
-    badge: "Individual",
-    title: "Mentoria Individual",
-    subtitle: "60–90 min · 1 pessoa",
-    desc:
-      "Sessão personalizada para discernir e desenvolver o seu dom ministerial com base bíblica e um plano de ação prático.",
-    points: [
-      "Diagnóstico do dom (teste + conversa guiada)",
-      "Fundamentação bíblica aplicada ao perfil",
-      "Plano prático de 30 dias",
-    ],
-    ctaLabel: "Agendar mentoria",
-    ctaTo: "/solucoes/mentoria-individual",
-  },
-  {
-    badge: "Igreja toda",
-    title: "Palestra Introdutória",
-    subtitle: "1–2 h · Comunidade",
-    desc:
-      "Visão bíblica e prática dos 5 Ministérios para despertar toda a igreja e alinhar a compreensão do tema.",
-    points: [
-      "Ef 4:11–16 e propósito dos dons",
-      "Sinais de cada dom no dia a dia",
-      "Primeiros passos de aplicação",
-    ],
-    ctaLabel: "Levar para minha igreja",
-    ctaTo: "/solucoes/palestra-introdutoria",
-  },
-  {
-    badge: "Presbíteros & líderes",
-    title: "Treinamento para Liderança",
-    subtitle: "1 dia · Equipe",
-    desc:
-      "Alinhamento teológico e planejamento de implementação por áreas e pessoas, com diagnóstico de dons da equipe.",
-    points: [
-      "Fundamentos bíblicos (Ef 4 + textos-chave)",
-      "Diagnóstico da equipe por dons",
-      "Mapa de funções e primeiros 90 dias",
-    ],
-    ctaLabel: "Agendar treinamento",
-    ctaTo: "/solucoes/treinamento-lideranca",
-  },
-  {
-    badge: "Acompanhamento",
-    title: "Imersão Ministerial",
-    subtitle: "1 semana a 3 meses · Igreja inteira",
-    desc:
-      "Diagnóstico, capacitação por dom, prática supervisionada e mentoria com indicadores de progresso.",
-    points: [
-      "Aplicação do Teste Five One (membros e líderes)",
-      "Módulos por dom (apóstolo, profeta, evangelista, pastor, mestre)",
-      "Reuniões de alinhamento e metas mensais",
-    ],
-    ctaLabel: "Solicitar proposta",
-    ctaTo: "/solucoes/imersao-ministerial",
-    featured: true,
-  },
-];
+import { OFFERS } from "../../../shared/config/offers";
 
 const CheckIcon = () => (
   <svg
@@ -121,23 +51,25 @@ const TrainingFormats: React.FC = () => {
             <span className="text-mint">vida e a sua igreja</span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate">
-            Da mentoria individual à imersão com a igreja inteira — formatos
-            flexíveis para você, presbíteros, líderes e toda a comunidade.
+            Online ou presencial, pelo mesmo valor. No presencial, o custo da viagem
+            é à parte e depende do lugar.
           </p>
         </div>
 
         {/* Grid de cards */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-          {cards.map((card) => (
+          {OFFERS.map((card) => {
+            const featured = card.id === "imersao";
+            return (
             <article
               key={card.title}
               className={`relative flex flex-col p-6 lg:p-7 rounded-2xl border transition-all duration-300 hover:scale-[1.02] hover:-translate-y-1 ${
-                card.featured
+                featured
                   ? "bg-gradient-to-br from-mint/10 via-navy-light to-navy-light border-mint/40 shadow-mint"
                   : "bg-navy-light/60 border-slate/10 hover:border-mint/30"
               }`}
             >
-              {card.featured && (
+              {featured && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-mint text-navy text-2xs font-bold uppercase tracking-wider shadow-mint-strong">
                   Mais completo
                 </div>
@@ -153,14 +85,19 @@ const TrainingFormats: React.FC = () => {
                 {card.title}
               </h3>
               <p className="text-2xs lg:text-xs text-slate uppercase tracking-wider mb-4">
-                {card.subtitle}
+                {card.duration}
               </p>
 
-              <p className="text-sm text-slate-light leading-relaxed mb-5">
-                {card.desc}
+              <p className={`font-extrabold text-slate-white tracking-tight ${card.price ? "text-3xl" : "text-2xl leading-9"}`}>
+                {card.price ?? "Valor a combinar"}
+              </p>
+              <p className="mt-1 mb-5 text-sm text-slate-light leading-relaxed">
+                {card.price
+                  ? "Online ou presencial."
+                  : "Combinado com cada igreja, conforme a duração."}{" "}
+                No presencial, mais o custo da viagem.
               </p>
 
-              {card.points && card.points.length > 0 && (
                 <ul className="space-y-2 mb-6 grow">
                   {card.points.map((p) => (
                     <li key={p} className="flex items-start gap-2 text-xs lg:text-sm text-slate">
@@ -169,26 +106,26 @@ const TrainingFormats: React.FC = () => {
                     </li>
                   ))}
                 </ul>
-              )}
 
               <div className="mt-auto pt-2">
                 <Link
-                  to={card.ctaTo}
-                  aria-label={`${card.ctaLabel} – ${card.title}`}
+                  to={card.path}
+                  aria-label={`${card.cta} – ${card.title}`}
                   className={`group inline-flex items-center justify-center gap-1.5 w-full px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
-                    card.featured
+                    featured
                       ? "bg-mint text-navy hover:shadow-mint-strong"
                       : "border border-slate/20 text-slate-light hover:border-mint hover:text-mint"
                   }`}
                 >
-                  {card.ctaLabel}
+                  {card.cta}
                   <svg className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
                     <path d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" />
                   </svg>
                 </Link>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
 
         {/* Ajuda para escolher */}
@@ -197,7 +134,7 @@ const TrainingFormats: React.FC = () => {
             Não sabe qual opção é melhor para sua igreja?
           </p>
           <a
-            href="https://wa.me/5583987181731?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20para%20escolher%20o%20melhor%20formato%20para%20nossa%20igreja."
+            href="https://wa.me/5583989004764?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20para%20escolher%20o%20melhor%20formato%20para%20nossa%20igreja."
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] text-white font-semibold hover:opacity-90 transition-opacity"
