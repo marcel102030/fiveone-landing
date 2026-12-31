@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { isAdminRequest } from './_adminAuth';
 
 type Query = {
   churchId?: string;
@@ -32,7 +33,9 @@ export const onRequestGet = async (ctx: any) => {
     };
     const includePeople = (url.searchParams.get('includePeople') || '').toLowerCase() === 'true';
     const includeTies = (url.searchParams.get('includeTies') || '').toLowerCase() === 'true';
-    const includeContacts = (url.searchParams.get('includeContacts') || '').toLowerCase() === 'true';
+    // E-mail e telefone dos participantes só saem para administradores logados.
+    const canSeeContacts = await isAdminRequest(ctx.request, ctx.env);
+    const includeContacts = canSeeContacts && (url.searchParams.get('includeContacts') || '').toLowerCase() === 'true';
 
     if (!q.churchId && !q.churchSlug) {
       return new Response(JSON.stringify({ error: 'informe churchId ou churchSlug' }), { status: 400 });
@@ -285,6 +288,7 @@ export const onRequestGet = async (ctx: any) => {
     return new Response(
       JSON.stringify({
         ok: true,
+        canSeeContacts,
         churchId,
         churchName,
         slug,
