@@ -5,6 +5,13 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import "./ChurchReport.css";
 import { AdminToastProvider, useAdminToast } from "../../../shared/components/AdminToast";
+import { supabase } from "../../../shared/lib/supabaseClient";
+
+// O relatório é público; com sessão de administrador, a API libera os contatos.
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+}
 
 // Tipagens simples do retorno da API
 type Summary = {
@@ -18,6 +25,7 @@ type Summary = {
 
 type ApiResponse = {
   ok: boolean;
+  canSeeContacts?: boolean;
   churchId: string;
   churchName?: string;
   slug?: string;
@@ -279,7 +287,7 @@ function ChurchReportInner() {
         const qsObj = { churchSlug: slug, from, to, tz } as Record<string,string>;
         if (tokenParam) (qsObj as any).token = tokenParam;
         const qs = new URLSearchParams(qsObj).toString();
-        const res = await fetch(`/api/church-summary?${qs}`);
+        const res = await fetch(`/api/church-summary?${qs}`, { headers: await authHeaders() });
         const json: ApiResponse = await res.json();
         if (!res.ok || !json.ok) throw new Error(json?.error || `Erro ${res.status}`);
         if (!cancelled) setData(json);
@@ -346,7 +354,7 @@ function ChurchReportInner() {
         includeContacts: contacts ? 'true' : 'false',
       };
       if (tokenParam) params.token = tokenParam;
-      const res = await fetch(`/api/church-summary?${new URLSearchParams(params)}`);
+      const res = await fetch(`/api/church-summary?${new URLSearchParams(params)}`, { headers: await authHeaders() });
       const j = await res.json();
       if (!res.ok || !j.ok) return;
       const arr = j.peopleByDom?.[DOM_KEY_LOOKUP[dom]] ?? [];
@@ -399,7 +407,7 @@ function ChurchReportInner() {
       page: String(page + 1),
       limit: '50'
     }).toString();
-    const res = await fetch(`/api/church-people?${qs}`);
+    const res = await fetch(`/api/church-people?${qs}`, { headers: await authHeaders() });
     const j = await res.json();
     if (!res.ok || !j.ok) return;
     setList(prev => [...prev, ...j.items]);
@@ -424,7 +432,7 @@ function ChurchReportInner() {
     try {
       const qs = new URLSearchParams({ id: item.id, churchSlug: slug });
       if (tokenParam) qs.set('token', tokenParam);
-      const res = await fetch(`/api/quiz-result?${qs.toString()}`);
+      const res = await fetch(`/api/quiz-result?${qs.toString()}`, { headers: await authHeaders() });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || `Erro ${res.status}`);
@@ -902,10 +910,12 @@ function ChurchReportInner() {
                       <input type="checkbox" checked={includeTies} onChange={(e)=>{ const v=e.target.checked; setIncludeTies(v); fetchModalPeople(modalDom, v, showContacts); }}/>
                       <span>Incluir empatados</span>
                     </label>
+                    {data?.canSeeContacts && (
                     <label className="field" style={{ alignItems:'center', flexDirection:'row', gap:6 }}>
                       <input type="checkbox" checked={showContacts} onChange={(e)=>{ const v=e.target.checked; setShowContacts(v); fetchModalPeople(modalDom, includeTies, v); }}/>
                       <span>Mostrar contatos</span>
                     </label>
+                    )}
                     <div style={{ marginLeft:'auto', display:'inline-flex', gap:6 }}>
                       <button className={`btn pill ${sortKey==='name'?'':'ghost'}`} onClick={()=>setSortKey('name')}>Por nome</button>
                       <button className={`btn pill ${sortKey==='date'?'':'ghost'}`} onClick={()=>setSortKey('date')}>Por data</button>

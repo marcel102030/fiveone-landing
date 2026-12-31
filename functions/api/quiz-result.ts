@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { isAdminRequest } from './_adminAuth';
 
 async function verifyToken(token: string, secret?: string, expectedSlug?: string) {
   if (!secret) return { ok: false, error: 'secret ausente' };
@@ -73,11 +74,14 @@ export const onRequestGet = async (ctx: any) => {
       return new Response(JSON.stringify({ error: 'resposta não pertence à igreja informada' }), { status: 403 });
     }
 
+    // E-mail e telefone dos participantes só saem para administradores logados.
+    const canSeeContacts = await isAdminRequest(ctx.request, ctx.env);
+
     const participant = {
       id: data.id,
       name: data.person_name || '(Sem nome)',
-      email: data.person_email ?? null,
-      phone: data.person_phone ?? null,
+      email: canSeeContacts ? data.person_email ?? null : null,
+      phone: canSeeContacts ? data.person_phone ?? null : null,
       topDom: data.top_dom ?? null,
       ties: Array.isArray(data.ties) ? data.ties : [],
       date: data.created_at,

@@ -78,3 +78,12 @@ export async function assertAdmin(request: Request, env: AdminAuthEnv): Promise<
 }
 
 export const ADMIN_AUTH_CORS = CORS;
+
+/**
+ * Para endpoints públicos que mostram mais dados ao administrador: diz se a
+ * chamada é de um admin logado, sem barrar as demais.
+ */
+export async function isAdminRequest(request: Request, env: AdminAuthEnv): Promise<boolean> {
+  if (!request.headers.get('authorization')) return false;
+  return (await assertAdmin(request, env)).ok;
+}

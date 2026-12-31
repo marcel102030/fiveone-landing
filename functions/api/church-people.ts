@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { isAdminRequest } from './_adminAuth';
 
 export const onRequestGet = async (ctx: any) => {
   try {
@@ -7,7 +8,9 @@ export const onRequestGet = async (ctx: any) => {
     const churchIdQ = url.searchParams.get('churchId') || undefined;
     const dom = (url.searchParams.get('dom') || '').toLowerCase(); // apostolo|profeta|...
     const includeTies = (url.searchParams.get('includeTies') || 'false').toLowerCase() === 'true';
-    const includeContacts = (url.searchParams.get('includeContacts') || 'false').toLowerCase() === 'true';
+    // E-mail e telefone dos participantes só saem para administradores logados.
+    const includeContacts = (url.searchParams.get('includeContacts') || 'false').toLowerCase() === 'true'
+      && await isAdminRequest(ctx.request, ctx.env);
     const from = url.searchParams.get('from') || undefined;
     const to = url.searchParams.get('to') || undefined;
     const tz = url.searchParams.get('tz') || 'America/Sao_Paulo';
