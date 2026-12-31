@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./AdminChurches.css";
 import { useAdminToast } from "../../../../shared/components/AdminToast";
+import { supabase } from "../../../../shared/lib/supabaseClient";
 // import { clearAdminAuthenticated, getAdminEmail } from "../../../../shared/utils/adminAuth";
 
 const PROD_ORIGIN = "https://fiveonemovement.com";
@@ -198,7 +199,10 @@ export default function AdminChurches() {
     try {
       setLeadLoading(true);
       setLeadError(null);
-      const response = await fetch("/api/service-request-list");
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch("/api/service-request-list", {
+        headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+      });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.ok) {
         throw new Error(data?.error || `Erro ${response.status}`);
