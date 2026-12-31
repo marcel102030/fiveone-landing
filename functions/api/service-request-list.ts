@@ -1,14 +1,8 @@
-import { createClient } from '@supabase/supabase-js';
-
-type Env = {
-  SUPABASE_URL: string;
-  SUPABASE_SERVICE_ROLE_KEY: string;
-};
+import { assertAdmin, ADMIN_AUTH_CORS, type AdminAuthEnv } from './_adminAuth';
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  ...ADMIN_AUTH_CORS,
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
 };
 
 const SERVICE_TYPES: Record<string, { label: string }> = {
@@ -18,7 +12,8 @@ const SERVICE_TYPES: Record<string, { label: string }> = {
   imersao: { label: 'Imersão Ministerial' },
 };
 
-export const onRequest = async ({ request, env }: { request: Request; env: Env }) => {
+// GET /api/service-request-list: somente administradores autenticados
+export const onRequest = async ({ request, env }: { request: Request; env: AdminAuthEnv }) => {
   const method = request.method.toUpperCase();
   if (method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -31,9 +26,10 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   }
 
   try {
-    const admin = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { persistSession: false },
-    });
+    // Exige sessão admin ANTES de ler os dados de contato dos pedidos.
+    const authResult = await assertAdmin(request, env);
+    if (!authResult.ok) return authResult.response;
+    const admin = authResult.admin;
 
     const { data, error } = await admin
       .from('service_request')
@@ -85,7 +81,7 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', ...CORS_HEADERS },
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS_HEADERS },
   });
 }
 
