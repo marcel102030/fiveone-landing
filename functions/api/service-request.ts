@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { slugify } from '../../src/shared/utils/slugify';
-import { findOffer, formatLabel, type Offer, type OfferFormat } from '../../src/shared/config/offers';
+import { bookingUrlFor, findOffer, formatLabel, type Offer, type OfferFormat } from '../../src/shared/config/offers';
 import { buildOfferEmail } from './_offerEmail';
 
 type Env = {
@@ -44,6 +44,7 @@ const CORS_HEADERS = {
 const FORM_LABEL_MAP: Record<string, string> = {
   format: 'Formato',
   price: 'Valor informado',
+  payment: 'Pagamento',
   rhythm: 'Ritmo dos encontros',
   participantName: 'Nome do participante',
   responsibleName: 'Nome do responsável',
@@ -139,6 +140,9 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
         ...(answers || {}),
         format: formatLabel(format),
         price: offer.price ?? 'A combinar',
+        ...(bookingUrlFor(offer, format)
+          ? { payment: 'A pessoa escolhe o horário e paga na Hotmart. Confira lá se a compra foi feita.' }
+          : {}),
       },
       context: {
         ...(context || {}),

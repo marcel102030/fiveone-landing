@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   TRAINING_RHYTHMS,
+  bookingUrlFor,
   costNote,
   findOffer,
   nextSteps,
@@ -61,6 +62,7 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
   }, [done]);
 
   const inPerson = format === "presencial";
+  const bookingUrl = bookingUrlFor(offer, format);
   const set = (key: keyof typeof values, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
@@ -101,7 +103,7 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
           church: isMentoria ? null : { name: values.church, leaderName: values.name },
           answers: {
             ...(offer.id === "treinamento" ? { rhythm: values.rhythm } : {}),
-            preferredDate: values.preferredDate.trim(),
+            preferredDate: bookingUrl ? "" : values.preferredDate.trim(),
             goals: values.goals.trim(),
           },
           context: { pageUrl: window.location.href, submittedAt: new Date().toISOString() },
@@ -110,6 +112,7 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result?.ok) throw new Error();
       setDone(true);
+      if (bookingUrl) window.location.assign(bookingUrl);
     } catch {
       setSendError("Não conseguimos enviar o seu pedido. Tente de novo em instantes ou fale conosco no WhatsApp.");
     } finally {
@@ -148,11 +151,21 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
       <section className="min-h-[80vh] bg-navy px-6 pb-20 pt-28 text-slate-light">
         <div className="mx-auto max-w-2xl">
           <h1 ref={doneRef} tabIndex={-1} className="text-3xl font-extrabold tracking-tight text-slate-white outline-none sm:text-4xl">
-            Recebemos o seu pedido
+            {bookingUrl ? "Falta escolher o seu horário" : "Recebemos o seu pedido"}
           </h1>
           <p className="mt-3 text-lg">
-            {values.name.trim()}, respondemos em até {offer.replyDays} dias úteis, por e-mail ou WhatsApp.
+            {bookingUrl
+              ? `${values.name.trim()}, estamos abrindo a página da Hotmart com os horários livres. Se ela não abrir, use o botão.`
+              : `${values.name.trim()}, respondemos em até ${offer.replyDays} dias úteis, por e-mail ou WhatsApp.`}
           </p>
+          {bookingUrl && (
+            <a
+              href={bookingUrl}
+              className="mt-6 flex min-h-[52px] items-center justify-center rounded-xl bg-mint px-5 py-3 font-bold text-navy hover:shadow-mint-strong"
+            >
+              Ver horários na Hotmart
+            </a>
+          )}
           <div className="my-7 rounded-2xl border border-mint/40 bg-navy-light p-6">
             <h2 className="mb-2 text-lg font-bold text-slate-white">O seu pedido</h2>
             <Summary offer={offer} format={format} />
@@ -233,6 +246,7 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
             </label>
           )}
 
+          {!bookingUrl && (
           <label className={LABEL}>
             {isMentoria ? "Melhor dia e horário para você" : "Melhor data para você"}
             <span className="font-normal text-slate-light/80">
@@ -240,6 +254,7 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
             </span>
             <input className={INPUT} type="text" value={values.preferredDate} onChange={(e) => set("preferredDate", e.target.value)} />
           </label>
+          )}
 
           <label className={LABEL}>
             {offer.goalLabel}
@@ -264,15 +279,16 @@ function OfferRequestPage({ offer }: { offer: Offer }) {
             disabled={sending}
             className="min-h-[52px] rounded-xl bg-mint px-5 py-3 font-bold text-navy transition-shadow hover:shadow-mint-strong disabled:cursor-wait disabled:opacity-60"
           >
-            {sending ? "Enviando…" : offer.price ? "Enviar pedido" : "Pedir proposta"}
+            {sending ? "Enviando…" : bookingUrl ? "Escolher horário e pagar" : offer.price ? "Enviar pedido" : "Pedir proposta"}
           </button>
           <p className="text-sm">
-            Você não paga nada agora.{" "}
-            {!offer.price
-              ? "Primeiro enviamos a proposta com o valor."
-              : inPerson
-                ? "Primeiro confirmamos a data e o custo da viagem."
-                : "Primeiro confirmamos a data."}
+            {bookingUrl
+              ? "A próxima tela é a da Hotmart, com os horários livres e o pagamento no cartão. Garantia de 7 dias."
+              : !offer.price
+                ? "Você não paga nada agora. Primeiro enviamos a proposta com o valor."
+                : inPerson
+                  ? "Você não paga nada agora. Primeiro confirmamos a data e o custo da viagem."
+                  : "Você não paga nada agora. Primeiro confirmamos a data."}
           </p>
         </form>
 
